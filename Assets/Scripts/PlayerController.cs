@@ -116,13 +116,8 @@ public class PlayerController : MonoBehaviour
         tempMove.z = direction.z;
         theRB.velocity = tempMove;
 
-        if (jumpPressed){
-            Jump();
-        }
-
-        if (theRB.velocity.y < -terminalVelocity){
-            Terminal();
-        }
+        Jump();
+        Terminal();
     }
 
     public void Sprint(){
@@ -135,27 +130,29 @@ public class PlayerController : MonoBehaviour
                     lastSprint = Time.time;
                 }
             }
-            else{
+            else if(!(Math.Abs(theRB.velocity.x) > absMin || Math.Abs(theRB.velocity.z) > absMin)){
                 usedStamina = false;
             }
         }
-        else{
+        else if(!(playerSprint.action.IsPressed() && playerinfo.currentStamina > 0)){
             moveSpeed = walkSpeed;
             usedStamina = false;
         }
     }
 
     public void Jump(){
-        if (isGrounded){
-            Vector3 tempJump = theRB.velocity;
-            tempJump.y = jumpVelocity;
-            theRB.velocity = tempJump;
-            isGrounded = false;
-            lastJump = Time.time;
-            playerinfo.StaminaChange(staminaJump);
-            playerinfo.OxygenChange(oxygenJump);
+        if (jumpPressed){
+            if (isGrounded){
+                Vector3 tempJump = theRB.velocity;
+                tempJump.y = jumpVelocity;
+                theRB.velocity = tempJump;
+                isGrounded = false;
+                lastJump = Time.time;
+                playerinfo.StaminaChange(staminaJump);
+                playerinfo.OxygenChange(oxygenJump);
+            }
+            jumpPressed = false;
         }
-        jumpPressed = false;
     }
 
     private void interact(){
@@ -174,10 +171,9 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    private void Terminal(){
-        Vector3 v = theRB.velocity;   
-        if (v.y < -terminalVelocity)
-        {
+    private void Terminal(){ 
+        if (theRB.velocity.y < -terminalVelocity){
+            Vector3 v = theRB.velocity;   
             v.y = -terminalVelocity;
             theRB.velocity = v;
         }

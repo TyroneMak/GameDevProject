@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using StarterAssets;
@@ -24,6 +25,10 @@ public class PlayerInformation : MonoBehaviour
     private float lastRegen;
     private bool takenDamage = false;
     private float lastO2;
+    private float absMin;
+
+    private float newVel, oldVel;
+    public float safeFall = 1f; // seconds the player is safe to fall
 
     public bool inZone = false;
 
@@ -44,6 +49,12 @@ public class PlayerInformation : MonoBehaviour
         lastRegen = 0f;
         lastO2 = Time.time;
         playerControl = PlayerController.instance;
+        absMin = 0.01f;
+        newVel = 0f;
+        oldVel = 0f;
+        Vector3 gravacceleration = Physics.gravity;
+        safeFall *= -gravacceleration.y;
+        //Debug.Log(safeFall);
     }
 
     // Update is called once per frame
@@ -59,7 +70,15 @@ public class PlayerInformation : MonoBehaviour
     // fixed rate
     void FixedUpdate()
     {
-
+        if (playerControl.theRB.useGravity){
+            newVel = playerControl.theRB.velocity.y;
+            //Debug.Log($"New Vel: {newVel}, Old Vel: {oldVel}, Grounded: {playerControl.isGrounded}");
+            if (oldVel < -safeFall && Math.Abs(newVel) < absMin && playerControl.isGrounded){
+                //Debug.Log($"New Vel: {newVel}, Old Vel: {oldVel}, Grounded: {playerControl.isGrounded}");
+                FallDamage();
+            }
+            oldVel = playerControl.theRB.velocity.y;
+        }
     }
 
     public void HealthChange(float change){
@@ -108,8 +127,7 @@ public class PlayerInformation : MonoBehaviour
     }
 
     public void EnergyChange(float change){
-        if (change > currentEnergy){
-            Debug.Log("! not enough energy");
+        if (inZone && change < 0){
             return;
         }
 
@@ -136,7 +154,7 @@ public class PlayerInformation : MonoBehaviour
                 staminaDelay = 0.1f;
             }
         }
-        else{
+        else if(playerControl.usedStamina){
             staminaDelay = 1f;
             lastStamina = 0f;
         }
@@ -162,7 +180,7 @@ public class PlayerInformation : MonoBehaviour
     }
 
     private void OxygenDecrease(){
-        if (Time.time - lastO2 > oxygenDelay && !inZone){
+        if (Time.time - lastO2 > oxygenDelay){
             OxygenChange(-1);
             lastO2 = Time.time;
         }
@@ -172,5 +190,9 @@ public class PlayerInformation : MonoBehaviour
         // switch case 
         // 3 slots
         // have a variable for each slot
+    }
+
+    private void FallDamage(){
+        HealthChange(Mathf.Floor((oldVel-safeFall)*15f)/10f);
     }
 }

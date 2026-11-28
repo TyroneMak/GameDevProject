@@ -64,10 +64,6 @@ public class Boosting : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (!boosting && playerControl.theRB.useGravity){
-            return;
-        }
-
         if (boosting){
             if (playerControl.theRB.useGravity){
                 playerControl.theRB.useGravity = false;
