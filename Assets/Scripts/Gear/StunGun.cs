@@ -31,10 +31,8 @@ public class StunGun : MonoBehaviour
 
     void Update()
     {
-        if (fireAction.action.WasPressedThisFrame() && Time.time - shotTime > cooldown){
-            if (playerinfo.currentEnergy >= energyPerShot){
-                Shoot();
-            }
+        if (fireAction.action.WasPressedThisFrame() && Time.time - shotTime > cooldown && playerinfo.currentEnergy >= energyPerShot){
+            Shoot();
         }
     }
 

@@ -15,14 +15,13 @@ public class Boosting : MonoBehaviour
     private PlayerInformation playerinfo;
     public InputActionReference boostButton;
 
-    public float energyNeeded = 0.5f;
+    public float energyNeeded = 1f;
     public float jetAcceleration = 2.5f;
     private float jetVelocity;
     public float energyTick = 0.1f;
     public float maxSpeed = 10f;
     private float lastBoost;
-    private float startBoost;
-    public bool boosting;
+    private bool boosting;
 
 
     void Awake()
@@ -44,12 +43,11 @@ public class Boosting : MonoBehaviour
         if (boostButton.action.IsPressed()){
             if (!boosting && playerinfo.currentEnergy >= energyNeeded && !playerControl.isGrounded && playerControl.theRB.velocity.y < 0.5f){
                 boosting = true;
-                if (Time.time - lastBoost > energyTick){
-                    playerinfo.EnergyChange(-energyNeeded);
-                    lastBoost = Time.time;
-                }
             }
-            // is pressed for longer than jumpBuffer or somthing
+            if (boosting && (Time.time - lastBoost > energyTick)){
+                playerinfo.EnergyChange(-energyNeeded);
+                lastBoost = Time.time;
+            }
         }
         else{
             if (!boosting){
@@ -74,6 +72,12 @@ public class Boosting : MonoBehaviour
             if (playerControl.theRB.useGravity){
                 playerControl.theRB.useGravity = false;
             }
+
+            // makes sure player isnt marked as grounded when hitting a ceiling
+            if (playerControl.isGrounded){
+                playerControl.isGrounded = false;
+            }
+
             Vector3 temp = playerControl.theRB.velocity;
             if (jetVelocity > maxSpeed){
                 jetVelocity = maxSpeed;

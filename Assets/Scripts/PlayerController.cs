@@ -5,6 +5,7 @@ using NUnit.Framework;
 using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Experimental.GlobalIllumination;
 using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
@@ -82,8 +83,10 @@ public class PlayerController : MonoBehaviour
         if (playerJump.action.WasPressedThisFrame()){
             jumpPressed = true;
         }
-        
         if (!isGrounded){
+            if (Math.Abs(theRB.velocity.y) < absMin && Time.time - lastJump > jumpBuffer){
+                isGrounded = true;
+            }
             usedStamina = true;
         }
 
@@ -94,6 +97,10 @@ public class PlayerController : MonoBehaviour
             // player can only push 
         if (playerInteract.action.WasPressedThisFrame()){
             interact(); // if object mass > x player can push and pull but cant lift (need gear???)
+        }
+
+        if (!isGrounded && Math.Abs(theRB.velocity.y) < absMin && Time.time - lastJump > jumpBuffer){
+            isGrounded = true;
         }
     }
 
@@ -109,8 +116,13 @@ public class PlayerController : MonoBehaviour
         tempMove.z = direction.z;
         theRB.velocity = tempMove;
 
-        Jump();
-        Terminal();
+        if (jumpPressed){
+            Jump();
+        }
+
+        if (theRB.velocity.y < -terminalVelocity){
+            Terminal();
+        }
     }
 
     public void Sprint(){
@@ -134,10 +146,7 @@ public class PlayerController : MonoBehaviour
     }
 
     public void Jump(){
-        if (!isGrounded && Math.Abs(theRB.velocity.y) < absMin && Time.time - lastJump > jumpBuffer){
-            isGrounded = true;
-        }
-        else if (isGrounded && jumpPressed){
+        if (isGrounded){
             Vector3 tempJump = theRB.velocity;
             tempJump.y = jumpVelocity;
             theRB.velocity = tempJump;

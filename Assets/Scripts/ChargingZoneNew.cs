@@ -4,6 +4,8 @@ using UnityEngine;
 
 public class ChargingZoneNew : MonoBehaviour
 {
+    private PlayerInformation playerinfo;
+
     public float oxygenCharge = 1f;
     public float electricCharge = 2f;
     public float chargeSpeed = 0.2f;
@@ -13,6 +15,7 @@ public class ChargingZoneNew : MonoBehaviour
     void Start()
     {
         tickStart = 0f;
+        playerinfo = PlayerInformation.instance;
     }
 
     // Update is called once per frame
@@ -23,19 +26,19 @@ public class ChargingZoneNew : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        PlayerInformation.instance.inZone = true;
+        playerinfo.inZone = true;
     }
 
     void OnTriggerExit(Collider other)
     {
-        PlayerInformation.instance.inZone = false;
+        playerinfo.inZone = false;
     }
 
     void OnTriggerStay(Collider other)
     {
         if (other.tag == "Player" && Time.time - tickStart > chargeSpeed){ // every 0.2 of a second
-            PlayerInformation.instance.OxygenChange(oxygenCharge);
-            PlayerInformation.instance.EnergyChange(electricCharge);
+            playerinfo.OxygenChange(oxygenCharge);
+            playerinfo.EnergyChange(electricCharge);
             tickStart = Time.time;
         }
     }
