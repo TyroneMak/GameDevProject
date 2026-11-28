@@ -13,10 +13,9 @@ public class StunGun : MonoBehaviour
     public Camera viewCam;
     public InputActionReference fireAction;
 
-    private bool GunEquipped;
     private float  shotTime;
-    public float range = 50f;
-    public float cooldown = 0.2f;
+    public float range = 25f;
+    public float cooldown = 0.5f;
     public float energyPerShot = 10f;
 
     void Awake()
@@ -27,12 +26,11 @@ public class StunGun : MonoBehaviour
     void Start()
     {
         playerinfo = PlayerInformation.instance;
+        shotTime = 0f;
     }
 
     void Update()
     {
-        if (viewCam == null || !GunEquipped) return;
-
         if (fireAction.action.WasPressedThisFrame() && Time.time - shotTime > cooldown){
             if (playerinfo.currentEnergy >= energyPerShot){
                 Shoot();
@@ -45,14 +43,22 @@ public class StunGun : MonoBehaviour
         Ray ray = viewCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         RaycastHit hit;
         if (Physics.Raycast(ray, out hit)){
-            if ((hit.transform.tag == "Enemy" || hit.transform.tag == "Ground") && hit.distance <= range)
-            {
+            if (hit.transform.tag == "Enemy" && hit.distance <= range){
                 hit.transform.GetComponent<MonsterFunctions>().StunEffect();
                 Debug.Log("Enemy stunned");
             }
+            // testing purposes
+            /*else if (hit.transform.tag == "Ground"){
+                if (hit.distance <= range){
+                    Debug.Log("Looking at ground");
+                }
+                else{
+                    Debug.Log("cant hit ground");
+                }
+            }
             else{
                 Debug.Log("Looking at nothing");
-            }
+            }*/
 
             // instantiates a blue ray 
                 // Instantiate(ray, ...)
