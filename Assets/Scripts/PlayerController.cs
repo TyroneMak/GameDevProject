@@ -29,6 +29,7 @@ public class PlayerController : MonoBehaviour
 
     public float range = 1f;
     public float maxMass = 0.15f;
+    public float terminalVelocity = 50f;
 
     private bool jumpPressed;
     public bool isGrounded;
@@ -37,10 +38,10 @@ public class PlayerController : MonoBehaviour
 
     private float lastJump;
     private float lastSprint;
-    public float jumpBuffer = 0.5f;
+    private float jumpBuffer;
     public float sprintTickRate = 0.2f;
 
-    public float jumpVelocity = 5f;
+    public float jumpVelocity = 15f;
     public float staminaSprint = -1f;
     public float staminaJump = -3f;
     public float oxygenJump = -1f;
@@ -61,6 +62,9 @@ public class PlayerController : MonoBehaviour
         lastSprint = 0f;
         maxMass *= theRB.mass; 
         playerinfo = PlayerInformation.instance;
+        Vector3 gravacceleration = Physics.gravity;
+        float temp = Math.Abs(gravacceleration.y);
+        jumpBuffer = jumpVelocity/temp;
     }
 
     // Update is called once per frame
@@ -106,6 +110,7 @@ public class PlayerController : MonoBehaviour
         theRB.velocity = tempMove;
 
         Jump();
+        Terminal();
     }
 
     public void Sprint(){
@@ -129,12 +134,12 @@ public class PlayerController : MonoBehaviour
     }
 
     public void Jump(){
-        if (!isGrounded && Math.Abs(theRB.velocity.y) < absMin  && Time.time - lastJump > jumpBuffer){
+        if (!isGrounded && Math.Abs(theRB.velocity.y) < absMin && Time.time - lastJump > jumpBuffer){
             isGrounded = true;
         }
         else if (isGrounded && jumpPressed){
             Vector3 tempJump = theRB.velocity;
-            tempJump.y = 5f;
+            tempJump.y = jumpVelocity;
             theRB.velocity = tempJump;
             isGrounded = false;
             lastJump = Time.time;
@@ -157,6 +162,15 @@ public class PlayerController : MonoBehaviour
                 }
                 // pulls obj infront of player to the right
             }
+        }
+    }
+
+    private void Terminal(){
+        Vector3 v = theRB.velocity;   
+        if (v.y < -terminalVelocity)
+        {
+            v.y = -terminalVelocity;
+            theRB.velocity = v;
         }
     }
 }

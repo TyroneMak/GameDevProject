@@ -24,7 +24,6 @@ public class PlayerInformation : MonoBehaviour
     private float lastRegen;
     private bool takenDamage = false;
     private float lastO2;
-    private float lastCharge;
 
     public bool inZone = false;
 
@@ -44,7 +43,6 @@ public class PlayerInformation : MonoBehaviour
         lastStamina = 0f;
         lastRegen = 0f;
         lastO2 = Time.time;
-        lastCharge = 0f;
         playerControl = PlayerController.instance;
     }
 

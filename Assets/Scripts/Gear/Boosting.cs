@@ -15,12 +15,15 @@ public class Boosting : MonoBehaviour
     private PlayerInformation playerinfo;
     public InputActionReference boostButton;
 
-    public float energyNeeded = 2f;
-    public float jetAcceleration = 10f;
-    public float energyTick = 0.75f;
+    public float energyNeeded = 0.5f;
+    public float jetAcceleration = 2.5f;
+    private float jetVelocity;
+    public float energyTick = 0.1f;
+    public float maxSpeed = 10f;
     private float lastBoost;
+    private float startBoost;
+    public bool boosting;
 
-    public bool boosting = false;
 
     void Awake()
     {
@@ -29,33 +32,63 @@ public class Boosting : MonoBehaviour
 
     void Start()
     {
-        //boosting = false;
+        boosting = false;
         lastBoost = 0f;
+        jetVelocity = 0f;
         playerControl = PlayerController.instance;
         playerinfo = PlayerInformation.instance;
     }
 
     void Update()
     {
-        if (boostButton.action.IsPressed() && playerinfo.currentEnergy >= energyNeeded && !playerControl.isGrounded){
-            boosting = true;
-            if (Time.time - lastBoost > energyTick){
-                playerinfo.EnergyChange(-energyNeeded);
-                lastBoost = Time.time;
+        if (boostButton.action.IsPressed()){
+            if (!boosting && playerinfo.currentEnergy >= energyNeeded && !playerControl.isGrounded && playerControl.theRB.velocity.y < 0.5f){
+                boosting = true;
+                if (Time.time - lastBoost > energyTick){
+                    playerinfo.EnergyChange(-energyNeeded);
+                    lastBoost = Time.time;
+                }
             }
+            // is pressed for longer than jumpBuffer or somthing
         }
         else{
-            lastBoost = Time.time;
-            boosting = false;
+            if (!boosting){
+                return;
+            }
+            else{
+                Vector3 temp = playerControl.theRB.velocity;
+                temp.y = -0.02f;
+                playerControl.theRB.velocity = temp;
+                boosting = false;
+            }
         }
     }
 
     void FixedUpdate()
     {
+        if (!boosting && playerControl.theRB.useGravity){
+            return;
+        }
+
         if (boosting){
+            if (playerControl.theRB.useGravity){
+                playerControl.theRB.useGravity = false;
+            }
             Vector3 temp = playerControl.theRB.velocity;
-            temp.y += jetAcceleration * 0.02f;
-            playerControl.theRB.velocity = temp;
+            if (jetVelocity > maxSpeed){
+                jetVelocity = maxSpeed;
+                temp.y = maxSpeed;
+                playerControl.theRB.velocity = temp;
+            }
+            else {
+                jetVelocity += jetAcceleration * Time.fixedDeltaTime;
+                temp.y = jetVelocity;
+                playerControl.theRB.velocity = temp;
+            }
+        }
+        else if (!playerControl.theRB.useGravity){
+            playerControl.theRB.useGravity = true;
+            jetVelocity = 0;
         }
     }
 }
