@@ -5,26 +5,24 @@ using StarterAssets;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 public class PlayerInformation : MonoBehaviour
 {
     public static PlayerInformation instance;
     private PlayerController playerControl;
 
-    public float currentOxygen;
-    public float currentEnergy;
-    public float currentHealth;
-    public float  currentStamina;
+    public InputActionReference slot1, slot2, slot3;
+    public GameObject slot1Active, slot1In, slot2Active, slot2In, slot3Active, slot3In;
+    private InputActionReference[] slots;
+    private ItemMarker[] inventory;
+
+    public float currentOxygen, currentEnergy, currentHealth, currentStamina;
     public float maxUniversal = 100f;
 
-    public float staminaDelay = 0.75f;
-    public float regenDelay = 0.75f;
-    public float chargeDelay = 1f;
-    public float oxygenDelay = 2.5f;
-    private float lastStamina;
-    private float lastRegen;
-    private bool takenDamage = false;
-    private float lastO2;
+    public float staminaDelay = 0.75f, regenDelay = 0.75f, chargeDelay = 1f, oxygenDelay = 2.5f;
+    private float lastStamina, lastRegen, lastO2;
+    private bool takenDamage;
     private float absMin;
 
     private float newVel, oldVel;
@@ -54,7 +52,10 @@ public class PlayerInformation : MonoBehaviour
         oldVel = 0f;
         Vector3 gravacceleration = Physics.gravity;
         safeFall *= -gravacceleration.y;
+        takenDamage = false;
         //Debug.Log(safeFall);
+        slots = new[] {slot1, slot2, slot3};
+        inventory = new ItemMarker[3];
     }
 
     // Update is called once per frame
@@ -64,6 +65,13 @@ public class PlayerInformation : MonoBehaviour
         HealthRegen();
         if (!inZone){
             OxygenDecrease();
+        }
+
+        for (int i = 0; i < slots.Length; i++){
+            if (slots[i].action.WasPressedThisFrame()){
+                Inventory(i);
+                break;
+            }
         }
     }
 
@@ -186,10 +194,84 @@ public class PlayerInformation : MonoBehaviour
         }
     }
 
-    public void Inventory(){
-        // switch case 
-        // 3 slots
-        // have a variable for each slot
+    private void Inventory(int activate){
+        GameObject[] activeslot = {slot1Active, slot2Active, slot3Active};
+        GameObject[] inSlots = {slot1In, slot2In, slot3In};
+
+        // enable the new active script and disable the old one
+        if (inventory[activate] == null){
+            return;
+        }
+
+        for (int i = 0; i < slots.Length; i++){
+            activeslot[i].SetActive(i == activate);
+            inSlots[i].SetActive(i != activate);
+            if (inventory[i] != null){
+                inventory[i].SetActive(i == activate);
+            }
+        }
+    }
+
+    public bool AddItem(ItemMarker item){
+        GameObject[] activeslot = {slot1Active, slot2Active, slot3Active};
+        GameObject[] inSlots = {slot1In, slot2In, slot3In};
+
+        for (int i = 0; i < slots.Length; i++){
+            if (inventory[i] == null){
+                inventory[i] = item;
+                inventory[i].picked = true;
+
+                // create a child image that fits the slots
+                /*GameObject itemIcon = new GameObject("RawImage");
+                itemIcon.transform.SetParent(activeslot[i].transform, false); 
+                itemIcon.transform.SetParent(inSlots[i].transform, false); 
+                RawImage rawImage = itemIcon.AddComponent<RawImage>();
+                rawImage.texture = item.texure;*/
+
+                return true;
+            }
+        }
+
+        for (int i = 0; i < inventory.Length; i ++){
+            Debug.Log(inventory[i].itemName);
+        }
+        
+        return false;
+    }
+
+    public bool SearchInv(string itemID){
+        for (int i = 0; i < inventory.Length; i ++){
+            if (inventory[i] == null){
+                return false;
+            }
+            else if (itemID == inventory[i].itemName && inventory[i].picked){
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void RemoveItem(string itemID){
+        GameObject[] activeslot = {slot1Active, slot2Active, slot3Active};
+        GameObject[] inSlots = {slot1In, slot2In, slot3In};
+
+        for (int i = 0; i < inventory.Length; i ++){
+            if (inventory[i] == null){
+                return;
+            }
+            else if (itemID == inventory[i].itemName){
+                for (int j = i+1; j < inventory.Length; j++){
+                    inventory[j-1] = inventory[j];
+
+                    // redo the images 
+                    // remove all children or the itemname child whichever is faster
+                    // shift the others down
+                }
+                inventory[inventory.Length-1] = null;
+                // remove the last items child 
+                return;
+            }
+        }
     }
 
     private void FallDamage(){

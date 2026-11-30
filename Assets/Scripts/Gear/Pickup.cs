@@ -8,18 +8,34 @@ using UnityEngine;
 /// </summary>
 public class Pickup : MonoBehaviour
 {
-    [Tooltip("The booster InventoryItem asset. Its id must match Boosting's Item Id (\"booster\").")] // change line 
-    public InventoryItem item;
-    bool _taken;
+    private PlayerInformation playerinfo;
+    public ItemMarker item;
+    private string itemID;
+    private bool picked;
+
+    void Start()
+    {
+        playerinfo = PlayerInformation.instance;
+        itemID = gameObject.name;
+        
+        foreach (var i in playerinfo.gameObject.GetComponents<ItemMarker>()){
+            if (i.itemName == itemID){
+                item = i;
+                break;
+            }
+        }
+        // add search func to player info for finding which items are in the inventory 
+    }
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.tag == "Player" || _taken){
-            var inv = other.GetComponentInParent<Inventory>();
-            if (inv.Add(item)){
-                inv.EquipById(item.id);
+        if (playerinfo.SearchInv(itemID)){
+            return;
+        }
+
+        if (other.CompareTag("Player") && !picked){
+            if (playerinfo.AddItem(item)){
                 Destroy(gameObject);
-                 _taken = true;
             }
         }
     }

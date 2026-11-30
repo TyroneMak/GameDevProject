@@ -2,6 +2,7 @@ using System.Reflection;
 using StarterAssets;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 /// <summary>
 /// Jetpack for the booster item
@@ -9,11 +10,12 @@ using UnityEngine.InputSystem;
 /// then stays on and spends energy from ElectricitySystem when in use.
 /// Hold the jump key in mid-air to thrust; drains energy per second while thrusting.
 /// </summary>
-public class Boosting : MonoBehaviour
+public class Booster : MonoBehaviour, ItemMarker
 {
     private PlayerController playerControl;
     private PlayerInformation playerinfo;
     public InputActionReference boostButton;
+    public InputActionReference actionButton;
 
     public float energyNeeded = 1f;
     public float jetAcceleration = 2.5f;
@@ -22,6 +24,13 @@ public class Boosting : MonoBehaviour
     public float maxSpeed = 10f;
     private float lastBoost;
     private bool boosting;
+    private bool canConsume = false;
+
+    public Texture texure {get; set;}
+    public bool consumable {get; set;} = true; // NEEDS TO BE FALSE TO ACTUALLY USE
+    public string icon {get;} = "Gear";
+    public string itemName {get;} = "Booster";
+    public bool picked {get; set;}  = false;
 
 
     void Awake()
@@ -40,6 +49,25 @@ public class Boosting : MonoBehaviour
 
     void Update()
     {
+        if (canConsume && actionButton.action.IsPressed()){ 
+            consumable = false;
+            canConsume = false;
+            playerinfo.RemoveItem(itemName);
+        } // can now use and is removed from inventory
+        
+        if (!consumable){
+            CanBoost();
+        }
+    }
+
+    void FixedUpdate()
+    {
+        if (!consumable){
+            Boost();
+        }
+    }
+
+    private void CanBoost(){
         if (boostButton.action.IsPressed()){
             if (!boosting && playerinfo.currentEnergy >= energyNeeded && !playerControl.isGrounded && playerControl.theRB.velocity.y < 0.5f){
                 boosting = true;
@@ -62,8 +90,7 @@ public class Boosting : MonoBehaviour
         }
     }
 
-    void FixedUpdate()
-    {
+    private void Boost(){
         if (boosting){
             if (playerControl.theRB.useGravity){
                 playerControl.theRB.useGravity = false;
@@ -89,6 +116,13 @@ public class Boosting : MonoBehaviour
         else if (!playerControl.theRB.useGravity){
             playerControl.theRB.useGravity = true;
             jetVelocity = 0;
+        }
+    }
+
+    public void SetActive(bool active){
+        enabled = active;
+        if (consumable && !canConsume){
+            canConsume = true;
         }
     }
 }

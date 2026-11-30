@@ -36,7 +36,7 @@ public class ChargingZoneNew : MonoBehaviour
 
     void OnTriggerStay(Collider other)
     {
-        if (other.tag == "Player" && Time.time - tickStart > chargeSpeed){ // every 0.2 of a second
+        if (other.CompareTag("Player") && Time.time - tickStart > chargeSpeed){ // every 0.2 of a second
             playerinfo.OxygenChange(oxygenCharge);
             playerinfo.EnergyChange(electricCharge);
             tickStart = Time.time;

@@ -13,10 +13,8 @@ public class PlayerController : MonoBehaviour
     public static PlayerController instance;
     private PlayerInformation playerinfo;
 
-    public InputActionReference playerMove;
+    public InputActionReference playerMove, playerSprint, playerJump;
     public InputActionReference playerLook;
-    public InputActionReference playerSprint;
-    public InputActionReference playerJump;
     public InputActionReference playerInteract;
 
     public Camera viewCam;
@@ -25,27 +23,21 @@ public class PlayerController : MonoBehaviour
     private Vector2 mouseInput;
     public float mouseSensitivity = 0.1f;
     private float moveSpeed;
-    public float walkSpeed = 3f;
-    public float sprintSpeed = 5f;
+    public float walkSpeed = 3f, sprintSpeed = 5f;
 
-    public float range = 1f;
-    public float maxMass = 0.15f;
+    public float range = 1f, maxMass = 0.15f; // % in decimal * their own mass
     public float terminalVelocity = 50f;
 
     private bool jumpPressed;
-    public bool isGrounded;
-    public bool usedStamina;
+    public bool isGrounded, usedStamina;
     private float absMin;
 
-    private float lastJump;
-    private float lastSprint;
+    private float lastJump, lastSprint;
     private float jumpBuffer;
     public float sprintTickRate = 0.2f;
 
     public float jumpVelocity = 15f;
-    public float staminaSprint = -1f;
-    public float staminaJump = -3f;
-    public float oxygenJump = -1f;
+    public float staminaSprint = 1f, staminaJump = 3f, oxygenJump = 1f;
 
 
     void Awake()
@@ -98,10 +90,6 @@ public class PlayerController : MonoBehaviour
         if (playerInteract.action.WasPressedThisFrame()){
             interact(); // if object mass > x player can push and pull but cant lift (need gear???)
         }
-
-        if (!isGrounded && Math.Abs(theRB.velocity.y) < absMin && Time.time - lastJump > jumpBuffer){
-            isGrounded = true;
-        }
     }
 
     // fixed rate (50 per sec) 
@@ -121,12 +109,12 @@ public class PlayerController : MonoBehaviour
     }
 
     public void Sprint(){
-        if (playerSprint.action.IsPressed() && playerinfo.currentStamina > 0){
+        if (playerSprint.action.IsPressed() && playerinfo.currentStamina >= staminaSprint){
             moveSpeed = sprintSpeed;
             if (Math.Abs(theRB.velocity.x) > absMin || Math.Abs(theRB.velocity.z) > absMin){
                 usedStamina = true;
                 if (Time.time - lastSprint > sprintTickRate){
-                    playerinfo.StaminaChange(staminaSprint);
+                    playerinfo.StaminaChange(-staminaSprint);
                     lastSprint = Time.time;
                 }
             }
@@ -134,22 +122,22 @@ public class PlayerController : MonoBehaviour
                 usedStamina = false;
             }
         }
-        else if(!(playerSprint.action.IsPressed() && playerinfo.currentStamina > 0)){
+        else if(!playerSprint.action.IsPressed() && moveSpeed != walkSpeed){
             moveSpeed = walkSpeed;
             usedStamina = false;
         }
     }
 
     public void Jump(){
-        if (jumpPressed){
+        if (jumpPressed && playerinfo.currentStamina >= staminaJump){
             if (isGrounded){
                 Vector3 tempJump = theRB.velocity;
                 tempJump.y = jumpVelocity;
                 theRB.velocity = tempJump;
                 isGrounded = false;
                 lastJump = Time.time;
-                playerinfo.StaminaChange(staminaJump);
-                playerinfo.OxygenChange(oxygenJump);
+                playerinfo.StaminaChange(-staminaJump);
+                playerinfo.OxygenChange(-oxygenJump);
             }
             jumpPressed = false;
         }
@@ -159,7 +147,7 @@ public class PlayerController : MonoBehaviour
         Ray ray = viewCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         RaycastHit hit;
         if (Physics.Raycast(ray, out hit)){
-            if (hit.transform.tag == "looseObject" && hit.distance < range){
+            if (hit.transform.CompareTag("looseObject") && hit.distance < range){
                 if (hit.transform.GetComponent<Rigidbody>().mass < maxMass){
                     
                 }

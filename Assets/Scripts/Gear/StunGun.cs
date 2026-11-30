@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 /// Stun gun shooting. Left click fires a ray from the centre of the screen; each shot costs energy
 /// only works while the gun is the equipped hotbar item.
 /// </summary>
-public class StunGun : MonoBehaviour
+public class StunGun : MonoBehaviour, ItemMarker
 {
     private PlayerInformation playerinfo;
 
@@ -18,6 +18,12 @@ public class StunGun : MonoBehaviour
     public float cooldown = 0.5f;
     public float energyPerShot = 10f;
 
+    public Texture texure {get;}
+    public bool consumable {get;} = false;
+    public string icon {get;} = "StunGun";
+    public string itemName {get;} = "StunGun";
+    public bool picked {get; set;}  = false;
+
     void Awake()
     {
         
@@ -27,6 +33,7 @@ public class StunGun : MonoBehaviour
     {
         playerinfo = PlayerInformation.instance;
         shotTime = 0f;
+        // not consumable
     }
 
     void Update()
@@ -41,7 +48,7 @@ public class StunGun : MonoBehaviour
         Ray ray = viewCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         RaycastHit hit;
         if (Physics.Raycast(ray, out hit)){
-            if (hit.transform.tag == "Enemy" && hit.distance <= range){
+            if (hit.transform.CompareTag("Enemy") && hit.distance <= range){
                 hit.transform.GetComponent<MonsterFunctions>().StunEffect();
                 Debug.Log("Enemy stunned");
             }
@@ -65,5 +72,9 @@ public class StunGun : MonoBehaviour
         }
         playerinfo.EnergyChange(-energyPerShot);
         shotTime = Time.time;
+    }
+
+    public void SetActive(bool active){
+        enabled = active;
     }
 }
