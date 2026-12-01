@@ -16,6 +16,7 @@ public class Booster : MonoBehaviour, ItemMarker
     private PlayerInformation playerinfo;
     public InputActionReference boostButton;
     public InputActionReference actionButton;
+    public GameObject boosterIcon;
 
     public float energyNeeded = 1f;
     public float jetAcceleration = 2.5f;
@@ -25,17 +26,16 @@ public class Booster : MonoBehaviour, ItemMarker
     private float lastBoost;
     private bool boosting;
 
-    public Texture texure {get; set;}
-    public bool consumable {get;} = false; // NEEDS TO BE FALSE TO ACTUALLY USE
-    public bool equipable {get; set;} = true;
-    public string icon {get;} = "Gear";
-    public string itemName {get;} = "Booster";
-    public bool picked {get; set;}  = false;
+    public GameObject Icon {get; set;}
+    public bool Consumable {get;} = false; // NEEDS TO BE FALSE TO ACTUALLY USE
+    public bool Equipable {get; set;} = true;
+    public string ItemName {get;} = "Booster";
+    public bool Picked {get; set;}  = false;
 
 
     void Awake()
     {
-        
+        Icon = boosterIcon;
     }
 
     void Start()
@@ -50,14 +50,14 @@ public class Booster : MonoBehaviour, ItemMarker
     void Update()
     {
         Equip();
-        if (!equipable){
+        if (!Equipable){
             CanBoost();
         }
     }
 
     void FixedUpdate()
     {
-        if (!equipable){
+        if (!Equipable){
             Boost();
         }
     }
@@ -119,20 +119,20 @@ public class Booster : MonoBehaviour, ItemMarker
     }
 
     public void RemoveFromInv(){
-        if (!equipable){
+        if (!Equipable){
             return;
         }
         else{
             enabled = false;
-            picked = false;
+            Picked = false;
         }   
     }
 
     public void Equip(){
-        if (equipable && actionButton.action.IsPressed()){
-            Debug.Log("EQUIP");
+        if (Equipable && actionButton.action.IsPressed()){
+            //Debug.Log("EQUIP");
             playerinfo.EquipItem(this);
-            equipable = false;
+            Equipable = false;
         }// can now use and is removed from inventory
     }
 }

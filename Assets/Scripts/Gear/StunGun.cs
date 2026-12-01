@@ -12,22 +12,22 @@ public class StunGun : MonoBehaviour, ItemMarker
 
     public Camera viewCam;
     public InputActionReference fireAction;
+    public GameObject stunGunIcon;
 
     private float  shotTime;
     public float range = 25f;
     public float cooldown = 0.5f;
     public float energyPerShot = 2.5f;
 
-    public Texture texure {get;}
-    public bool consumable {get;} = false;
-    public bool equipable {get; set;} = false;
-    public string icon {get;} = "StunGun";
-    public string itemName {get;} = "StunGun";
-    public bool picked {get; set;}  = false;
+    public GameObject Icon {get; set;}
+    public bool Consumable {get;} = false;
+    public bool Equipable {get; set;} = false;
+    public string ItemName {get;} = "StunGun";
+    public bool Picked {get; set;}  = false;
 
     void Awake()
     {
-        
+        Icon = stunGunIcon;
     }
 
     void Start()
@@ -51,7 +51,7 @@ public class StunGun : MonoBehaviour, ItemMarker
         if (Physics.Raycast(ray, out hit)){
             if (hit.transform.CompareTag("Enemy") && hit.distance <= range){
                 hit.transform.GetComponent<MonsterFunctions>().StunEffect();
-                Debug.Log("Enemy stunned");
+                //Debug.Log("Enemy stunned");
             }
             // testing purposes
             /*else if (hit.transform.tag == "Ground"){
@@ -81,7 +81,7 @@ public class StunGun : MonoBehaviour, ItemMarker
 
     public void RemoveFromInv(){
         enabled = false;
-        picked = false;
+        Picked = false;
          
     }
 }

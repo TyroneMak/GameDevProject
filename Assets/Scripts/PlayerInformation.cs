@@ -14,6 +14,8 @@ public class PlayerInformation : MonoBehaviour
 
     public InputActionReference slot1, slot2, slot3;
     public GameObject slot1Active, slot1In, slot2Active, slot2In, slot3Active, slot3In;
+    private GameObject[] activeslot;
+    private GameObject[] inSlots;
     private InputActionReference[] slots;
     private ItemMarker[] inventory;
     private int freeSlot;
@@ -57,6 +59,8 @@ public class PlayerInformation : MonoBehaviour
         //Debug.Log(safeFall);
         slots = new[] {slot1, slot2, slot3};
         inventory = new ItemMarker[3];
+        inSlots = new GameObject[] {slot1In, slot2In, slot3In};
+        activeslot = new GameObject[] {slot1Active, slot2Active, slot3Active};
         freeSlot = 0;
     }
 
@@ -198,9 +202,7 @@ public class PlayerInformation : MonoBehaviour
 
     // inventory management
     private void Inventory(int activate){
-        GameObject[] activeslot = {slot1Active, slot2Active, slot3Active};
-        GameObject[] inSlots = {slot1In, slot2In, slot3In};
-        Debug.Log($"Activating slot {activate+1} {inventory[activate]?.itemName ?? "None"}");
+        //Debug.Log($"Activating slot {activate+1} {inventory[activate]?.itemName ?? "None"}");
 
         // enable the new active script and disable the old one
         if (inventory[activate] == null){
@@ -224,22 +226,20 @@ public class PlayerInformation : MonoBehaviour
     }
 
     public bool AddItem(ItemMarker item){
-        GameObject[] activeslot = {slot1Active, slot2Active, slot3Active};
-        GameObject[] inSlots = {slot1In, slot2In, slot3In};
+        //for (int i = 0; i < freeSlot; i ++){
+        //    if (inventory[i] != null){
+        //        Debug.Log(inventory[i].itemName);
+        //    }
+        //}
 
-        for (int i = 0; i < freeSlot; i ++){
-            if (inventory[i] != null){
-                Debug.Log(inventory[i].itemName);
-            }
-        }
-
-        if (freeSlot >= inventory.Length || item.picked){
+        if (freeSlot >= inventory.Length || item.Picked){
             return false;
         }
         else{
+            SpawnIcon(item, freeSlot);
             inventory[freeSlot] = item;
-            inventory[freeSlot].picked = true;
-            Debug.Log($"Added {item.itemName} to inventory slot {freeSlot+1}");
+            inventory[freeSlot].Picked = true;
+            //Debug.Log($"Added {item.itemName} to inventory slot {freeSlot+1}");
 
             // create a child image that fits the slots
             /*GameObject itemIcon = new GameObject("RawImage");
@@ -254,12 +254,9 @@ public class PlayerInformation : MonoBehaviour
     }
 
     public void RemoveItem(string itemID){
-        GameObject[] activeslot = {slot1Active, slot2Active, slot3Active};
-        GameObject[] inSlots = {slot1In, slot2In, slot3In};
         int itemIndex = SearchInvIndex(itemID);
-        inSlots[itemIndex].SetActive(true);
-        activeslot[itemIndex].SetActive(false);
-        inventory[itemIndex].RemoveFromInv();
+        GameObject prefab = inventory[itemIndex].Icon;
+        DestroyIcon(itemIndex);
         // only deactivate 
         Debug.Log($"Removed {itemID} from inventory slot {itemIndex+1}");
 
@@ -273,17 +270,26 @@ public class PlayerInformation : MonoBehaviour
                 // redo the images 
                 // remove all children or the itemname child whichever is faster
                 // shift the others down
+                Destroy(activeslot[j-1].transform.GetChild(0).gameObject);
+                Destroy(inSlots[j-1].transform.GetChild(0).gameObject);
             }
-            inventory[freeSlot - 1] = null;
+            freeSlot --;
+            inventory[freeSlot] = null;
+            Destroy(inSlots[freeSlot].transform.GetChild(0).gameObject);
+            SpawnIcon(inventory[freeSlot-1], freeSlot-1);
             // remove the last items child 
             return;
         }
     }
 
-    public int SearchInvIndex(string itemID){
+    private void DropItem(ItemMarker item){
+        
+    }
+
+    private int SearchInvIndex(string itemID){
         for (int i = 0; i < freeSlot; i ++){
-            Debug.Log($"Searching for {itemID} in slot {i+1}: {inventory[i].itemName}");
-            if (itemID == inventory[i].itemName && inventory[i].picked){
+            //Debug.Log($"Searching for {itemID} in slot {i+1}: {inventory[i].itemName}");
+            if (itemID == inventory[i].ItemName && inventory[i].Picked){
                 return i;
             }
         }
@@ -292,13 +298,29 @@ public class PlayerInformation : MonoBehaviour
 
     // if item is a consumable or can be consumed
     public void ConsumeItem(ItemMarker item){
-        RemoveItem(item.itemName);
+        RemoveItem(item.ItemName);
     }
 
     public void EquipItem(ItemMarker item){
-        item.equipable = false;
-        RemoveItem(item.itemName);
+        item.Equipable = false;
+        RemoveItem(item.ItemName);
         item.SetActive(true);
+    }
+
+    private void SpawnIcon(ItemMarker item, int slotIndex){
+        GameObject prefab = item.Icon;
+        Debug.Log($"Spawning icon for {item.ItemName} in slot {slotIndex+1}");
+
+        Instantiate(prefab, activeslot[slotIndex].transform).transform.localPosition = Vector3.zero;
+        Instantiate(prefab, inSlots[slotIndex].transform).transform.localPosition = Vector3.zero;
+    }
+
+    private void DestroyIcon(int itemIndex){
+        inSlots[itemIndex].SetActive(true);
+        activeslot[itemIndex].SetActive(false);
+        inventory[itemIndex].RemoveFromInv();
+        Destroy(activeslot[itemIndex].transform.GetChild(0).gameObject);
+        Destroy(inSlots[itemIndex].transform.GetChild(0).gameObject);
     }
 
     // fall damage calculation

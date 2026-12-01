@@ -7,12 +7,11 @@ using UnityEngine;
 public interface ItemMarker
 {
     //
-    Texture texure {get;}
-    bool consumable {get;}
-    bool equipable {get; set;} // for equipables 
-    bool picked {get; set;}
-    string icon {get;}
-    string itemName {get;}
+    GameObject Icon {get; set;}
+    bool Consumable {get;}
+    bool Equipable {get; set;} // for equipables 
+    bool Picked {get; set;}
+    string ItemName {get;}
 
     void SetActive(bool active);
     void RemoveFromInv();

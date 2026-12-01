@@ -22,14 +22,14 @@ public class Pickup : MonoBehaviour
         }
         
         foreach (var i in playerinfo.gameObject.GetComponents<ItemMarker>()){
-            if (i.itemName == itemID){
+            if (i.ItemName == itemID){
                 item = i;
                 break;
             }
         }
         // no gear found, destroy to prevent errors
         if (item == null){
-            Debug.LogError("Item not found in player inventory: " + itemID);
+            //Debug.LogError("Item not found in player inventory: " + itemID);
             Destroy(gameObject);
         }
     }
@@ -37,10 +37,10 @@ public class Pickup : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         Debug.Log("Player entered pickup trigger");
-        if (other.CompareTag("Player") && !item.picked){
+        if (other.CompareTag("Player") && !item.Picked){
             //Debug.Log("can pick up");
             if (playerinfo.AddItem(item)){
-                Debug.Log("picked");
+                //Debug.Log("picked");
                 Destroy(gameObject);
             }
         }
