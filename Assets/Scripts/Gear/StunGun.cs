@@ -16,10 +16,11 @@ public class StunGun : MonoBehaviour, ItemMarker
     private float  shotTime;
     public float range = 25f;
     public float cooldown = 0.5f;
-    public float energyPerShot = 10f;
+    public float energyPerShot = 2.5f;
 
     public Texture texure {get;}
     public bool consumable {get;} = false;
+    public bool equipable {get; set;} = false;
     public string icon {get;} = "StunGun";
     public string itemName {get;} = "StunGun";
     public bool picked {get; set;}  = false;
@@ -76,5 +77,11 @@ public class StunGun : MonoBehaviour, ItemMarker
 
     public void SetActive(bool active){
         enabled = active;
+    }
+
+    public void RemoveFromInv(){
+        enabled = false;
+        picked = false;
+         
     }
 }

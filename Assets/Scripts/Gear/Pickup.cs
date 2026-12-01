@@ -10,13 +10,16 @@ public class Pickup : MonoBehaviour
 {
     private PlayerInformation playerinfo;
     public ItemMarker item;
-    private string itemID;
-    private bool picked;
+    public string itemID;
 
     void Start()
     {
         playerinfo = PlayerInformation.instance;
-        itemID = gameObject.name;
+
+        if (itemID == null || itemID == ""){
+            itemID = gameObject.name;
+            
+        }
         
         foreach (var i in playerinfo.gameObject.GetComponents<ItemMarker>()){
             if (i.itemName == itemID){
@@ -24,17 +27,20 @@ public class Pickup : MonoBehaviour
                 break;
             }
         }
-        // add search func to player info for finding which items are in the inventory 
+        // no gear found, destroy to prevent errors
+        if (item == null){
+            Debug.LogError("Item not found in player inventory: " + itemID);
+            Destroy(gameObject);
+        }
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        if (playerinfo.SearchInv(itemID)){
-            return;
-        }
-
-        if (other.CompareTag("Player") && !picked){
+        Debug.Log("Player entered pickup trigger");
+        if (other.CompareTag("Player") && !item.picked){
+            //Debug.Log("can pick up");
             if (playerinfo.AddItem(item)){
+                Debug.Log("picked");
                 Destroy(gameObject);
             }
         }

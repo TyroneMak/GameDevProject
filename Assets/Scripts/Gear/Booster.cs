@@ -24,10 +24,10 @@ public class Booster : MonoBehaviour, ItemMarker
     public float maxSpeed = 10f;
     private float lastBoost;
     private bool boosting;
-    private bool canConsume = false;
 
     public Texture texure {get; set;}
-    public bool consumable {get; set;} = true; // NEEDS TO BE FALSE TO ACTUALLY USE
+    public bool consumable {get;} = false; // NEEDS TO BE FALSE TO ACTUALLY USE
+    public bool equipable {get; set;} = true;
     public string icon {get;} = "Gear";
     public string itemName {get;} = "Booster";
     public bool picked {get; set;}  = false;
@@ -49,20 +49,15 @@ public class Booster : MonoBehaviour, ItemMarker
 
     void Update()
     {
-        if (canConsume && actionButton.action.IsPressed()){ 
-            consumable = false;
-            canConsume = false;
-            playerinfo.RemoveItem(itemName);
-        } // can now use and is removed from inventory
-        
-        if (!consumable){
+        Equip();
+        if (!equipable){
             CanBoost();
         }
     }
 
     void FixedUpdate()
     {
-        if (!consumable){
+        if (!equipable){
             Boost();
         }
     }
@@ -121,8 +116,23 @@ public class Booster : MonoBehaviour, ItemMarker
 
     public void SetActive(bool active){
         enabled = active;
-        if (consumable && !canConsume){
-            canConsume = true;
+    }
+
+    public void RemoveFromInv(){
+        if (!equipable){
+            return;
         }
+        else{
+            enabled = false;
+            picked = false;
+        }   
+    }
+
+    public void Equip(){
+        if (equipable && actionButton.action.IsPressed()){
+            Debug.Log("EQUIP");
+            playerinfo.EquipItem(this);
+            equipable = false;
+        }// can now use and is removed from inventory
     }
 }

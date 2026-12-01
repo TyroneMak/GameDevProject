@@ -32,8 +32,7 @@ public class PlayerController : MonoBehaviour
     public bool isGrounded, usedStamina;
     private float absMin;
 
-    private float lastJump, lastSprint;
-    private float jumpBuffer;
+    private float lastSprint;
     public float sprintTickRate = 0.2f;
 
     public float jumpVelocity = 15f;
@@ -51,13 +50,11 @@ public class PlayerController : MonoBehaviour
         isGrounded = false;
         usedStamina = false;
         absMin = 0.01f;
-        lastJump = 0f;
         lastSprint = 0f;
         maxMass *= theRB.mass; 
         playerinfo = PlayerInformation.instance;
         Vector3 gravacceleration = Physics.gravity;
         float temp = Math.Abs(gravacceleration.y);
-        jumpBuffer = jumpVelocity/temp;
     }
 
     // Update is called once per frame
@@ -76,10 +73,10 @@ public class PlayerController : MonoBehaviour
             jumpPressed = true;
         }
         if (!isGrounded){
-            if (Math.Abs(theRB.velocity.y) < absMin && Time.time - lastJump > jumpBuffer){
+            usedStamina = true;
+            if (Math.Abs(theRB.velocity.y) < absMin){
                 isGrounded = true;
             }
-            usedStamina = true;
         }
 
         // for interact raycast used 
@@ -135,11 +132,13 @@ public class PlayerController : MonoBehaviour
                 tempJump.y = jumpVelocity;
                 theRB.velocity = tempJump;
                 isGrounded = false;
-                lastJump = Time.time;
                 playerinfo.StaminaChange(-staminaJump);
                 playerinfo.OxygenChange(-oxygenJump);
             }
             jumpPressed = false;
+        }
+        else if (Math.Abs(theRB.velocity.y) > absMin){
+            isGrounded = false;
         }
     }
 

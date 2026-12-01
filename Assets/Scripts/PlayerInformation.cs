@@ -16,6 +16,7 @@ public class PlayerInformation : MonoBehaviour
     public GameObject slot1Active, slot1In, slot2Active, slot2In, slot3Active, slot3In;
     private InputActionReference[] slots;
     private ItemMarker[] inventory;
+    private int freeSlot;
 
     public float currentOxygen, currentEnergy, currentHealth, currentStamina;
     public float maxUniversal = 100f;
@@ -56,6 +57,7 @@ public class PlayerInformation : MonoBehaviour
         //Debug.Log(safeFall);
         slots = new[] {slot1, slot2, slot3};
         inventory = new ItemMarker[3];
+        freeSlot = 0;
     }
 
     // Update is called once per frame
@@ -194,12 +196,21 @@ public class PlayerInformation : MonoBehaviour
         }
     }
 
+    // inventory management
     private void Inventory(int activate){
         GameObject[] activeslot = {slot1Active, slot2Active, slot3Active};
         GameObject[] inSlots = {slot1In, slot2In, slot3In};
+        Debug.Log($"Activating slot {activate+1} {inventory[activate]?.itemName ?? "None"}");
 
         // enable the new active script and disable the old one
         if (inventory[activate] == null){
+            return;
+        }
+
+        if (activeslot[activate].activeSelf == true){
+            activeslot[activate].SetActive(false);
+            inSlots[activate].SetActive(true);
+            inventory[activate].SetActive(false);
             return;
         }
 
@@ -216,64 +227,81 @@ public class PlayerInformation : MonoBehaviour
         GameObject[] activeslot = {slot1Active, slot2Active, slot3Active};
         GameObject[] inSlots = {slot1In, slot2In, slot3In};
 
-        for (int i = 0; i < slots.Length; i++){
-            if (inventory[i] == null){
-                inventory[i] = item;
-                inventory[i].picked = true;
-
-                // create a child image that fits the slots
-                /*GameObject itemIcon = new GameObject("RawImage");
-                itemIcon.transform.SetParent(activeslot[i].transform, false); 
-                itemIcon.transform.SetParent(inSlots[i].transform, false); 
-                RawImage rawImage = itemIcon.AddComponent<RawImage>();
-                rawImage.texture = item.texure;*/
-
-                return true;
+        for (int i = 0; i < freeSlot; i ++){
+            if (inventory[i] != null){
+                Debug.Log(inventory[i].itemName);
             }
         }
 
-        for (int i = 0; i < inventory.Length; i ++){
-            Debug.Log(inventory[i].itemName);
+        if (freeSlot >= inventory.Length || item.picked){
+            return false;
         }
-        
-        return false;
-    }
+        else{
+            inventory[freeSlot] = item;
+            inventory[freeSlot].picked = true;
+            Debug.Log($"Added {item.itemName} to inventory slot {freeSlot+1}");
 
-    public bool SearchInv(string itemID){
-        for (int i = 0; i < inventory.Length; i ++){
-            if (inventory[i] == null){
-                return false;
-            }
-            else if (itemID == inventory[i].itemName && inventory[i].picked){
-                return true;
-            }
+            // create a child image that fits the slots
+            /*GameObject itemIcon = new GameObject("RawImage");
+            itemIcon.transform.SetParent(activeslot[i].transform, false); 
+            itemIcon.transform.SetParent(inSlots[i].transform, false); 
+            RawImage rawImage = itemIcon.AddComponent<RawImage>();
+            rawImage.texture = item.texure;*/
+
+            freeSlot ++;
+            return true;
         }
-        return false;
     }
 
     public void RemoveItem(string itemID){
         GameObject[] activeslot = {slot1Active, slot2Active, slot3Active};
         GameObject[] inSlots = {slot1In, slot2In, slot3In};
+        int itemIndex = SearchInvIndex(itemID);
+        inSlots[itemIndex].SetActive(true);
+        activeslot[itemIndex].SetActive(false);
+        inventory[itemIndex].RemoveFromInv();
+        // only deactivate 
+        Debug.Log($"Removed {itemID} from inventory slot {itemIndex+1}");
 
-        for (int i = 0; i < inventory.Length; i ++){
-            if (inventory[i] == null){
-                return;
-            }
-            else if (itemID == inventory[i].itemName){
-                for (int j = i+1; j < inventory.Length; j++){
-                    inventory[j-1] = inventory[j];
+        if (freeSlot == 0 || itemIndex < 0){
+            return;
+        }
+        else{
+            for (int j = itemIndex+1; j < freeSlot; j++){
+                inventory[j-1] = inventory[j];
 
-                    // redo the images 
-                    // remove all children or the itemname child whichever is faster
-                    // shift the others down
-                }
-                inventory[inventory.Length-1] = null;
-                // remove the last items child 
-                return;
+                // redo the images 
+                // remove all children or the itemname child whichever is faster
+                // shift the others down
             }
+            inventory[freeSlot - 1] = null;
+            // remove the last items child 
+            return;
         }
     }
 
+    public int SearchInvIndex(string itemID){
+        for (int i = 0; i < freeSlot; i ++){
+            Debug.Log($"Searching for {itemID} in slot {i+1}: {inventory[i].itemName}");
+            if (itemID == inventory[i].itemName && inventory[i].picked){
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    // if item is a consumable or can be consumed
+    public void ConsumeItem(ItemMarker item){
+        RemoveItem(item.itemName);
+    }
+
+    public void EquipItem(ItemMarker item){
+        item.equipable = false;
+        RemoveItem(item.itemName);
+        item.SetActive(true);
+    }
+
+    // fall damage calculation
     private void FallDamage(){
         HealthChange(Mathf.Floor((oldVel-safeFall)*15f)/10f);
     }
