@@ -985,12 +985,18 @@ MonoBehaviour:
   slot1: {fileID: -6168592095236447959, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   slot2: {fileID: 6781966197181683922, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   slot3: {fileID: 1104228967183338946, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  slot1Active: {fileID: 1850575676}
-  slot1In: {fileID: 2007667438}
-  slot2Active: {fileID: 1057534639}
-  slot2In: {fileID: 1440974721}
-  slot3Active: {fileID: 1026853214}
-  slot3In: {fileID: 1094792573}
+  dropItem: {fileID: -268902005946135783, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  activeslot:
+  - {fileID: 1850575676}
+  - {fileID: 1057534639}
+  - {fileID: 1026853214}
+  inactiveSlots:
+  - {fileID: 2007667438}
+  - {fileID: 1440974721}
+  - {fileID: 1094792573}
+  itemPrefabs:
+  - {fileID: 5721431296055492656, guid: bc398415630ad654f83c99299c5e36bd, type: 3}
+  - {fileID: 849626134484255805, guid: bcdbfbe0f5ed9f941a690f069a4e308f, type: 3}
   currentOxygen: 0
   currentEnergy: 0
   currentHealth: 0

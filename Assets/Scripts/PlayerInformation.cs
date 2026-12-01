@@ -12,12 +12,13 @@ public class PlayerInformation : MonoBehaviour
     public static PlayerInformation instance;
     private PlayerController playerControl;
 
-    public InputActionReference slot1, slot2, slot3;
-    public GameObject slot1Active, slot1In, slot2Active, slot2In, slot3Active, slot3In;
-    private GameObject[] activeslot;
-    private GameObject[] inSlots;
+    public InputActionReference slot1, slot2, slot3, dropItem;
+    //public GameObject booster, stunGun; // items player can pick up 
+    public GameObject[] activeslot;
+    public GameObject[] inactiveSlots;
     private InputActionReference[] slots;
     private ItemMarker[] inventory;
+    public GameObject[] itemPrefabs;
     private int freeSlot;
 
     public float currentOxygen, currentEnergy, currentHealth, currentStamina;
@@ -59,8 +60,7 @@ public class PlayerInformation : MonoBehaviour
         //Debug.Log(safeFall);
         slots = new[] {slot1, slot2, slot3};
         inventory = new ItemMarker[3];
-        inSlots = new GameObject[] {slot1In, slot2In, slot3In};
-        activeslot = new GameObject[] {slot1Active, slot2Active, slot3Active};
+        //itemPrefabs = new GameObject[] {booster, stunGun};
         freeSlot = 0;
     }
 
@@ -78,6 +78,9 @@ public class PlayerInformation : MonoBehaviour
                 Inventory(i);
                 break;
             }
+        }
+        if (dropItem.action.WasPressedThisFrame()){
+            DropItem();
         }
     }
 
@@ -211,14 +214,14 @@ public class PlayerInformation : MonoBehaviour
 
         if (activeslot[activate].activeSelf == true){
             activeslot[activate].SetActive(false);
-            inSlots[activate].SetActive(true);
+            inactiveSlots[activate].SetActive(true);
             inventory[activate].SetActive(false);
             return;
         }
 
         for (int i = 0; i < slots.Length; i++){
             activeslot[i].SetActive(i == activate);
-            inSlots[i].SetActive(i != activate);
+            inactiveSlots[i].SetActive(i != activate);
             if (inventory[i] != null){
                 inventory[i].SetActive(i == activate);
             }
@@ -255,7 +258,6 @@ public class PlayerInformation : MonoBehaviour
 
     public void RemoveItem(string itemID){
         int itemIndex = SearchInvIndex(itemID);
-        GameObject prefab = inventory[itemIndex].Icon;
         DestroyIcon(itemIndex);
         // only deactivate 
         Debug.Log($"Removed {itemID} from inventory slot {itemIndex+1}");
@@ -271,19 +273,46 @@ public class PlayerInformation : MonoBehaviour
                 // remove all children or the itemname child whichever is faster
                 // shift the others down
                 Destroy(activeslot[j-1].transform.GetChild(0).gameObject);
-                Destroy(inSlots[j-1].transform.GetChild(0).gameObject);
+                Destroy(inactiveSlots[j-1].transform.GetChild(0).gameObject);
             }
             freeSlot --;
             inventory[freeSlot] = null;
-            Destroy(inSlots[freeSlot].transform.GetChild(0).gameObject);
-            SpawnIcon(inventory[freeSlot-1], freeSlot-1);
+            Destroy(inactiveSlots[freeSlot].transform.GetChild(0).gameObject);
+            if (freeSlot > 0){
+                SpawnIcon(inventory[freeSlot-1], freeSlot-1);
+            }
             // remove the last items child 
             return;
         }
     }
 
-    private void DropItem(ItemMarker item){
-        
+    private void DropItem(){
+        int activeSlot = CurrentlyActive();
+        // find prefab that has script itemID same as inventory[activeSlot].ItemName
+        GameObject prefab = null;
+        if (activeSlot < 0){
+            return;
+        }
+
+        for (int i = 0; i < itemPrefabs.Length; i++){
+            var pickup = itemPrefabs[i].GetComponent<Pickup>();
+            if (pickup.itemID == inventory[activeSlot].ItemName){
+                prefab = itemPrefabs[i];
+                break;
+            }
+        }
+
+        RemoveItem(inventory[activeSlot].ItemName);
+        Instantiate(prefab, playerControl.transform.position + playerControl.transform.forward, Quaternion.identity);
+    }
+
+    private int CurrentlyActive(){
+        for (int i = 0; i < activeslot.Length; i++){
+            if (activeslot[i].activeSelf){
+                return i;
+            }
+        }
+        return -1;
     }
 
     private int SearchInvIndex(string itemID){
@@ -312,15 +341,15 @@ public class PlayerInformation : MonoBehaviour
         Debug.Log($"Spawning icon for {item.ItemName} in slot {slotIndex+1}");
 
         Instantiate(prefab, activeslot[slotIndex].transform).transform.localPosition = Vector3.zero;
-        Instantiate(prefab, inSlots[slotIndex].transform).transform.localPosition = Vector3.zero;
+        Instantiate(prefab, inactiveSlots[slotIndex].transform).transform.localPosition = Vector3.zero;
     }
 
     private void DestroyIcon(int itemIndex){
-        inSlots[itemIndex].SetActive(true);
+        inactiveSlots[itemIndex].SetActive(true);
         activeslot[itemIndex].SetActive(false);
         inventory[itemIndex].RemoveFromInv();
         Destroy(activeslot[itemIndex].transform.GetChild(0).gameObject);
-        Destroy(inSlots[itemIndex].transform.GetChild(0).gameObject);
+        Destroy(inactiveSlots[itemIndex].transform.GetChild(0).gameObject);
     }
 
     // fall damage calculation

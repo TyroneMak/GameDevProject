@@ -123,9 +123,18 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "consume",
+                    "name": "Consume",
                     "type": "Button",
                     "id": "aca529d0-39ab-4900-b54d-57afe44e69a7",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Drop",
+                    "type": "Button",
+                    "id": "6964ca61-81ab-41c4-8f84-87fd5b799e01",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -580,7 +589,18 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "consume",
+                    "action": "Consume",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "e9f8a676-ff1e-494c-a31a-a3ba8ec30714",
+                    "path": "<Keyboard>/g",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Keyboard&Mouse",
+                    "action": "Drop",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }
