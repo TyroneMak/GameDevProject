@@ -28,7 +28,10 @@ public class PlayerController : MonoBehaviour
     public float range = 1f, maxMass = 0.15f; // % in decimal * their own mass
     public float terminalVelocity = 50f;
 
-    private bool jumpPressed;
+    public bool holding;
+    private GameObject heldObject;
+    public bool interactButtonPressed;
+    private bool jumpPressed;//, interactButtonPressed;
     public bool isGrounded, usedStamina;
     private float absMin;
 
@@ -53,8 +56,7 @@ public class PlayerController : MonoBehaviour
         lastSprint = 0f;
         maxMass *= theRB.mass; 
         playerinfo = PlayerInformation.instance;
-        Vector3 gravacceleration = Physics.gravity;
-        float temp = Math.Abs(gravacceleration.y);
+        holding = false;
     }
 
     // Update is called once per frame
@@ -74,9 +76,6 @@ public class PlayerController : MonoBehaviour
         }
         if (!isGrounded){
             usedStamina = true;
-            if (Math.Abs(theRB.velocity.y) < absMin){
-                isGrounded = true;
-            }
         }
 
         // for interact raycast used 
@@ -85,8 +84,14 @@ public class PlayerController : MonoBehaviour
         // else 
             // player can only push 
         if (playerInteract.action.WasPressedThisFrame()){
-            interact(); // if object mass > x player can push and pull but cant lift (need gear???)
+            interactButtonPressed = true;
         }
+        if (interactButtonPressed){
+            Interact(); // if object mass > x player can push and pull but cant lift (need gear???)
+            interactButtonPressed = false;
+        }
+
+        Terminal();
     }
 
     // fixed rate (50 per sec) 
@@ -102,7 +107,7 @@ public class PlayerController : MonoBehaviour
         theRB.velocity = tempMove;
 
         Jump();
-        Terminal();
+        ObjectHold();
     }
 
     public void Sprint(){
@@ -119,7 +124,7 @@ public class PlayerController : MonoBehaviour
                 usedStamina = false;
             }
         }
-        else if(!playerSprint.action.IsPressed() && moveSpeed != walkSpeed){
+        else if(moveSpeed != walkSpeed){
             moveSpeed = walkSpeed;
             usedStamina = false;
         }
@@ -140,26 +145,51 @@ public class PlayerController : MonoBehaviour
         else if (Math.Abs(theRB.velocity.y) > absMin){
             isGrounded = false;
         }
+        else if (Math.Abs(theRB.velocity.y) <= absMin){
+            isGrounded = true;
+            usedStamina = false;
+        }
     }
 
-    private void interact(){
-        Ray ray = viewCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        RaycastHit hit;
-        if (Physics.Raycast(ray, out hit)){
-            if (hit.transform.CompareTag("looseObject") && hit.distance < range){
-                if (hit.transform.GetComponent<Rigidbody>().mass < maxMass){
-                    
+    private void Interact(){
+        if (holding){
+            heldObject.transform.GetComponent<Rigidbody>().useGravity = true;
+            heldObject = null;
+            holding = false;
+        }
+        else{
+            Ray ray = viewCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            RaycastHit hit;
+            if (Physics.Raycast(ray, out hit)){
+                if (hit.transform.CompareTag("LooseObject") && hit.distance < range){
+                    if (hit.transform.GetComponent<Rigidbody>().mass < maxMass){
+                        heldObject = hit.transform.gameObject;
+                        Debug.Log("can pick up");
+                        // pick up object
+                        // turn off gravity
+                        holding = true;
+                        hit.transform.GetComponent<Rigidbody>().useGravity = false;
+                    }
+                    else{
+                        Debug.Log("cant pick up");
+                        // push/pull object
+                    }
+                    // pulls obj infront of player to the right
                 }
-                else{
-                    
-                }
-                // pulls obj infront of player to the right
             }
         }
     }
 
+    private void ObjectHold(){
+        if (holding && heldObject != null){
+            //velocity swinging the object around depends on mass of object
+            heldObject.transform.position = transform.position + transform.forward + transform.right * 0.4f;
+        }
+    }
+
     private void Terminal(){ 
-        if (theRB.velocity.y < -terminalVelocity){
+        if (theRB.velocity.y < -terminalVelocity && theRB.useGravity){
+            theRB.useGravity = false;
             Vector3 v = theRB.velocity;   
             v.y = -terminalVelocity;
             theRB.velocity = v;

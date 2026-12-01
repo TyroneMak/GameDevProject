@@ -5,6 +5,9 @@ TagManager:
   serializedVersion: 2
   tags:
   - Ground
+  - smallObject
+  - Enemy
+  - LooseObject
   layers:
   - Default
   - TransparentFX

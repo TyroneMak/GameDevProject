@@ -136,7 +136,7 @@ public class PlayerInformation : MonoBehaviour
         if (currentStamina > maxUniversal){
             currentStamina = 100;
         }
-        else if (currentStamina <= 0){
+        else if (currentStamina < 0){
             currentStamina = 0;
         }
 
