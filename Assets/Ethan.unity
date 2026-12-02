@@ -1017,6 +1017,7 @@ MonoBehaviour:
   viewCam: {fileID: 1751225266}
   fireAction: {fileID: 1120369429361536294, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   stunGunIcon: {fileID: 843618005396211924, guid: 6b83046bf4c5c434692f0b6265245d2f, type: 3}
+  stunRay: {fileID: 3302538924716111091, guid: db7fa80495f1e704b8087401d21ba975, type: 3}
   range: 25
   cooldown: 1
   energyPerShot: 2.5
@@ -3311,6 +3312,7 @@ MonoBehaviour:
   viewCam: {fileID: 1849061238}
   fireAction: {fileID: 1120369429361536294, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   stunGunIcon: {fileID: 0}
+  stunRay: {fileID: 0}
   range: 50
   cooldown: 0.4
   energyPerShot: 10

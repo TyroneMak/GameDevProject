@@ -9,7 +9,6 @@ public class Bullet : MonoBehaviour
     public float damageAmount = 5f;
     public float bulletSpeed = 5f;
     public Rigidbody bulletRB;
-    private Vector3 direction;
     private float range;
     private Vector3 initialPosition;
 

@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
 
 /// <summary>
 /// Stun gun shooting. Left click fires a ray from the centre of the screen; each shot costs energy
@@ -13,6 +14,7 @@ public class StunGun : MonoBehaviour, ItemMarker
     public Camera viewCam;
     public InputActionReference fireAction;
     public GameObject stunGunIcon;
+    public GameObject stunRay;
 
     private float shotTime;
     public float range = 25f;
@@ -45,11 +47,12 @@ public class StunGun : MonoBehaviour, ItemMarker
         }
     }
 
-    void Shoot()
-    {
+    void Shoot(){
         Ray ray = viewCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        if (Physics.Raycast(ray, out RaycastHit hit)){
-            if (hit.transform.CompareTag("Enemy") && hit.distance <= range){
+        Vector3 hitPoint = ray.origin + ray.direction * range;
+        if (Physics.Raycast(ray, out RaycastHit hit, range, ~0, QueryTriggerInteraction.Ignore)){
+            hitPoint = hit.point;
+            if (hit.transform.CompareTag("Enemy")){
                 hit.transform.GetComponent<MonsterFunctions>().StunEffect();
                 //Debug.Log("Enemy stunned");
             }
@@ -63,7 +66,7 @@ public class StunGun : MonoBehaviour, ItemMarker
                 }
             }
             else{
-                Debug.Log("Looking at nothing");
+                Debug.Log("Ray hit: " + hit.transform.name);
             }*/
 
             // instantiates a blue ray 
@@ -71,6 +74,13 @@ public class StunGun : MonoBehaviour, ItemMarker
             // if nothings hit it just goes max distance where player facing
             // else it stops where it hits
         }
+        Vector3 firePoint = viewCam.transform.position + (viewCam.transform.forward * 0.55f) - (viewCam.transform.up * 0.1f);
+        Quaternion playerYRotation = Quaternion.Euler(0, transform.eulerAngles.y, 0);
+        Quaternion cameraXRotation = Quaternion.Euler(viewCam.transform.localEulerAngles.x, 0, 0);
+        Quaternion Finalrotation = stunRay.transform.rotation * playerYRotation * cameraXRotation;
+
+        GameObject instantiatedRay = Instantiate(stunRay, firePoint, Finalrotation);
+        instantiatedRay.GetComponent<StunRay>().hitPoint = hitPoint;
         playerinfo.EnergyChange(-energyPerShot);
         shotTime = cooldown; // Reset cooldown
     }
