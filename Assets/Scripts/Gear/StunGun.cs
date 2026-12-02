@@ -14,9 +14,9 @@ public class StunGun : MonoBehaviour, ItemMarker
     public InputActionReference fireAction;
     public GameObject stunGunIcon;
 
-    private float  shotTime;
+    private float shotTime;
     public float range = 25f;
-    public float cooldown = 0.5f;
+    public float cooldown = 1f;
     public float energyPerShot = 2.5f;
 
     public GameObject Icon {get; set;}
@@ -33,13 +33,14 @@ public class StunGun : MonoBehaviour, ItemMarker
     void Start()
     {
         playerinfo = PlayerInformation.instance;
-        shotTime = 0f;
+        shotTime = cooldown;
         // not consumable
     }
 
     void Update()
     {
-        if (fireAction.action.WasPressedThisFrame() && Time.time - shotTime > cooldown && playerinfo.currentEnergy >= energyPerShot){
+        shotTime -= Time.deltaTime;
+        if (fireAction.action.WasPressedThisFrame() && shotTime <= 0 && playerinfo.currentEnergy >= energyPerShot){
             Shoot();
         }
     }
@@ -47,8 +48,7 @@ public class StunGun : MonoBehaviour, ItemMarker
     void Shoot()
     {
         Ray ray = viewCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        RaycastHit hit;
-        if (Physics.Raycast(ray, out hit)){
+        if (Physics.Raycast(ray, out RaycastHit hit)){
             if (hit.transform.CompareTag("Enemy") && hit.distance <= range){
                 hit.transform.GetComponent<MonsterFunctions>().StunEffect();
                 //Debug.Log("Enemy stunned");
@@ -67,12 +67,12 @@ public class StunGun : MonoBehaviour, ItemMarker
             }*/
 
             // instantiates a blue ray 
-                // Instantiate(ray, ...)
+            // Instantiate(ray, ...)
             // if nothings hit it just goes max distance where player facing
             // else it stops where it hits
         }
         playerinfo.EnergyChange(-energyPerShot);
-        shotTime = Time.time;
+        shotTime = cooldown; // Reset cooldown
     }
 
     public void SetActive(bool active){

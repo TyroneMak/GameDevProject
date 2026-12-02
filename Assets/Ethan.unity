@@ -848,8 +848,9 @@ GameObject:
   - component: {fileID: 280334711}
   - component: {fileID: 280334710}
   - component: {fileID: 280334712}
-  - component: {fileID: 280334714}
   - component: {fileID: 280334716}
+  - component: {fileID: 280334714}
+  - component: {fileID: 280334718}
   - component: {fileID: 280334717}
   m_Layer: 0
   m_Name: SimplePlayer
@@ -926,6 +927,8 @@ MonoBehaviour:
   range: 1
   maxMass: 0.15
   terminalVelocity: 50
+  holding: 0
+  interactButtonPressed: 0
   isGrounded: 0
   usedStamina: 0
   sprintTickRate: 0.2
@@ -983,6 +986,7 @@ MonoBehaviour:
   itemPrefabs:
   - {fileID: 5721431296055492656, guid: bc398415630ad654f83c99299c5e36bd, type: 3}
   - {fileID: 849626134484255805, guid: bcdbfbe0f5ed9f941a690f069a4e308f, type: 3}
+  - {fileID: 195493857014316588, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
   currentOxygen: 0
   currentEnergy: 0
   currentHealth: 0
@@ -1014,7 +1018,7 @@ MonoBehaviour:
   fireAction: {fileID: 1120369429361536294, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   stunGunIcon: {fileID: 843618005396211924, guid: 6b83046bf4c5c434692f0b6265245d2f, type: 3}
   range: 25
-  cooldown: 0.5
+  cooldown: 1
   energyPerShot: 2.5
 --- !u!114 &280334716
 MonoBehaviour:
@@ -1051,6 +1055,25 @@ MonoBehaviour:
   jetAcceleration: 2.5
   energyTick: 0.1
   maxSpeed: 10
+--- !u!114 &280334718
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 280334692}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f187d2090f2f1884da872e4b00d863e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  viewCam: {fileID: 1751225266}
+  fireAction: {fileID: 1120369429361536294, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  gunIcon: {fileID: 1892944668736362973, guid: 8c2888fe05d62ae44b175f3f9c8cec22, type: 3}
+  bullet: {fileID: 3512690432397766764, guid: 6537579b0f30c3244a57d65cd47f523f, type: 3}
+  range: 50
+  cooldown: 0.5
+  energyPerShot: 7.5
 --- !u!1 &283324667
 GameObject:
   m_ObjectHideFlags: 0
@@ -5640,6 +5663,63 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: bcdbfbe0f5ed9f941a690f069a4e308f, type: 3}
+--- !u!1001 &6850561581767441206
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 195493857014316588, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
+      propertyPath: m_Name
+      value: Gun
+      objectReference: {fileID: 0}
+    - target: {fileID: 4642634093624755756, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 4642634093624755756, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4642634093624755756, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4642634093624755756, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4642634093624755756, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4642634093624755756, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4642634093624755756, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4642634093624755756, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4642634093624755756, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4642634093624755756, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -5661,3 +5741,4 @@ SceneRoots:
   - {fileID: 1519642436}
   - {fileID: 948295617}
   - {fileID: 1442326513}
+  - {fileID: 6850561581767441206}

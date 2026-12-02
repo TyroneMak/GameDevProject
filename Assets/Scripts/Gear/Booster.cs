@@ -27,8 +27,8 @@ public class Booster : MonoBehaviour, ItemMarker
     private bool boosting;
 
     public GameObject Icon {get; set;}
-    public bool Consumable {get;} = false; // NEEDS TO BE FALSE TO ACTUALLY USE
-    public bool Equipable {get; set;} = true;
+    public bool Consumable {get;} = false; 
+    public bool Equipable {get; set;} = true; // false to use
     public string ItemName {get;} = "Booster";
     public bool Picked {get; set;}  = false;
 
@@ -41,7 +41,7 @@ public class Booster : MonoBehaviour, ItemMarker
     void Start()
     {
         boosting = false;
-        lastBoost = 0f;
+        lastBoost = energyTick;
         jetVelocity = 0f;
         playerControl = PlayerController.instance;
         playerinfo = PlayerInformation.instance;
@@ -52,6 +52,7 @@ public class Booster : MonoBehaviour, ItemMarker
         Equip();
         if (!Equipable){
             CanBoost();
+            lastBoost -= Time.deltaTime;
         }
     }
 
@@ -67,9 +68,9 @@ public class Booster : MonoBehaviour, ItemMarker
             if (!boosting && playerinfo.currentEnergy >= energyNeeded && !playerControl.isGrounded && playerControl.theRB.velocity.y < 0.5f){
                 boosting = true;
             }
-            if (boosting && (Time.time - lastBoost > energyTick)){
+            if (boosting && (lastBoost <= 0)){
                 playerinfo.EnergyChange(-energyNeeded);
-                lastBoost = Time.time;
+                lastBoost = energyTick;
             }
         }
         else{

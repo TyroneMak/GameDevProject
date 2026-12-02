@@ -274,13 +274,15 @@ public class PlayerInformation : MonoBehaviour
                 // shift the others down
                 Destroy(activeslot[j-1].transform.GetChild(0).gameObject);
                 Destroy(inactiveSlots[j-1].transform.GetChild(0).gameObject);
+                SpawnIcon(inventory[j-1], j-1);
             }
             freeSlot --;
             inventory[freeSlot] = null;
             Destroy(inactiveSlots[freeSlot].transform.GetChild(0).gameObject);
-            if (freeSlot > 0){
-                SpawnIcon(inventory[freeSlot-1], freeSlot-1);
-            }
+            Destroy(activeslot[freeSlot].transform.GetChild(0).gameObject);
+            //if (freeSlot > 0){
+                //SpawnIcon(inventory[freeSlot-1], freeSlot-1);
+            //}
             // remove the last items child 
             return;
         }
@@ -354,6 +356,6 @@ public class PlayerInformation : MonoBehaviour
 
     // fall damage calculation
     private void FallDamage(){
-        HealthChange(Mathf.Floor((oldVel-safeFall)*15f)/10f);
+        HealthChange(Mathf.Floor((oldVel-safeFall)*25f)/10f);
     }
 }

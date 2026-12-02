@@ -156,12 +156,13 @@ public class PlayerController : MonoBehaviour
             heldObject.transform.GetComponent<Rigidbody>().useGravity = true;
             heldObject = null;
             holding = false;
+            // apply velocity to object based on player movement and camera sway (depends on mass)
         }
         else{
             Ray ray = viewCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             RaycastHit hit;
             if (Physics.Raycast(ray, out hit)){
-                if (hit.transform.CompareTag("LooseObject") && hit.distance < range){
+                if (hit.transform.CompareTag("LooseObject") && hit.distance < range){ // range and mass increases when player holding out gravGun gear
                     if (hit.transform.GetComponent<Rigidbody>().mass < maxMass){
                         heldObject = hit.transform.gameObject;
                         Debug.Log("can pick up");
