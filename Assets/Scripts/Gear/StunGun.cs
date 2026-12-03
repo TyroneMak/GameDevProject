@@ -44,7 +44,7 @@ public class StunGun : MonoBehaviour, ItemMarker
     void Update()
     {
         shotTime -= Time.deltaTime;
-        if (!playerControl.holding && fireAction.action.WasPressedThisFrame() && shotTime <= 0 && playerinfo.currentEnergy >= energyPerShot){
+        if (fireAction.action.WasPressedThisFrame() && shotTime <= 0 && playerinfo.currentEnergy >= energyPerShot){
             Shoot();
         }
     }

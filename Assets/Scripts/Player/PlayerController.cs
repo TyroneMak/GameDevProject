@@ -29,7 +29,7 @@ public class PlayerController : MonoBehaviour
     public float terminalVelocity = 50f;
 
     public bool holding;
-    public float swayMultiplier = 2.5f;
+    public float swayMultiplier = 1.5f, throwMultiplier = 5f;
     private GameObject heldObject;
     private Quaternion pickedRotation;
 
@@ -89,7 +89,7 @@ public class PlayerController : MonoBehaviour
             Interact(); // if object mass > x player can push and pull but cant lift (need gear???)
         }
         if (holding && playerAction.action.WasPressedThisFrame()){
-            ObjectThrow();
+            ObjectToss(false);
         }
         ObjectHold();
 
@@ -154,19 +154,7 @@ public class PlayerController : MonoBehaviour
 
     private void Interact(){
         if (holding){
-            // get mouse input 
-            Rigidbody objRB = heldObject.transform.GetComponent<Rigidbody>();
-            Vector3 objScale = objRB.transform.localScale;
-            Transform cam = viewCam.transform;
-            float scale = (objScale.x + objScale.y + objScale.z) / 3; 
-            Vector3 camSway = ((cam.right * mouseInput.x) + (cam.up * mouseInput.y)) * swayMultiplier;
-            float damper = 1f/ Mathf.Max(objRB.mass * scale, 1f);
-
-            objRB.useGravity = true;
-            objRB.velocity = (theRB.velocity + camSway) * damper;
-            heldObject = null;
-            holding = false;
-            // apply velocity to object based on player movement and camera sway (depends on mass)
+            ObjectToss(true);
         }
         else{
             Ray ray = viewCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
@@ -200,7 +188,23 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    private void ObjectThrow(){
+    private void ObjectToss(bool drop){
+        // get mouse input 
+        Rigidbody objRB = heldObject.transform.GetComponent<Rigidbody>();
+        objRB.useGravity = true;
+        heldObject = null;
+        holding = false;
+        Vector3 objScale = objRB.transform.localScale;
+        float scale = (objScale.x + objScale.y + objScale.z) / 3; 
+        float damper = 1f/ Mathf.Max(objRB.mass * scale, 1f);
+        if (drop){
+            Transform cam = viewCam.transform;
+            Vector3 camSway = ((cam.right * mouseInput.x) + (cam.up * mouseInput.y)) * swayMultiplier;
+            objRB.velocity = (camSway + theRB.velocity) * damper;
+        }
+        else{
+            objRB.velocity = (throwMultiplier * viewCam.transform.forward + theRB.velocity) * damper;
+        }
         
     }
 

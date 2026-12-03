@@ -34,7 +34,7 @@ public class OxygenCanister : MonoBehaviour, ItemMarker
     // Update is called once per frame
     void Update()
     {
-        if (!playerControl.holding && consumeAction.action.WasPressedThisFrame()){
+        if (consumeAction.action.WasPressedThisFrame()){
             playerinfo.OxygenChange(oxygenGain);
             playerinfo.ConsumeItem(this);
         }
