@@ -15,14 +15,9 @@ public class Pickup : MonoBehaviour
     void Start()
     {
         playerinfo = PlayerInformation.instance;
-
-        if (itemID == null || itemID == ""){
-            itemID = gameObject.name;
-            
-        }
         
         foreach (var i in playerinfo.gameObject.GetComponents<ItemMarker>()){
-            if (i.ItemName == itemID){
+            if (i.ItemName == itemID){ // i == item
                 item = i;
                 break;
             }

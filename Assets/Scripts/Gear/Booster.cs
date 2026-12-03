@@ -130,7 +130,7 @@ public class Booster : MonoBehaviour, ItemMarker
     }
 
     public void Equip(){
-        if (Equipable && actionButton.action.IsPressed()){
+        if (!playerControl.holding && Equipable && actionButton.action.IsPressed()){
             //Debug.Log("EQUIP");
             playerinfo.EquipItem(this);
             Equipable = false;

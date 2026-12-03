@@ -10,6 +10,7 @@ using UnityEngine.UIElements;
 public class StunGun : MonoBehaviour, ItemMarker
 {
     private PlayerInformation playerinfo;
+    private PlayerController playerControl;
 
     public Camera viewCam;
     public InputActionReference fireAction;
@@ -35,6 +36,7 @@ public class StunGun : MonoBehaviour, ItemMarker
     void Start()
     {
         playerinfo = PlayerInformation.instance;
+        playerControl = PlayerController.instance;
         shotTime = cooldown;
         // not consumable
     }
@@ -42,7 +44,7 @@ public class StunGun : MonoBehaviour, ItemMarker
     void Update()
     {
         shotTime -= Time.deltaTime;
-        if (fireAction.action.WasPressedThisFrame() && shotTime <= 0 && playerinfo.currentEnergy >= energyPerShot){
+        if (!playerControl.holding && fireAction.action.WasPressedThisFrame() && shotTime <= 0 && playerinfo.currentEnergy >= energyPerShot){
             Shoot();
         }
     }
@@ -91,7 +93,6 @@ public class StunGun : MonoBehaviour, ItemMarker
 
     public void RemoveFromInv(){
         enabled = false;
-        Picked = false;
-         
+        Picked = false; 
     }
 }

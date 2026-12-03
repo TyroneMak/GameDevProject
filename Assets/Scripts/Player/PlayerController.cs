@@ -15,7 +15,7 @@ public class PlayerController : MonoBehaviour
 
     public InputActionReference playerMove, playerSprint, playerJump;
     public InputActionReference playerLook;
-    public InputActionReference playerInteract;
+    public InputActionReference playerInteract, playerAction;
 
     public Camera viewCam;
     public Rigidbody theRB;
@@ -25,13 +25,15 @@ public class PlayerController : MonoBehaviour
     private float moveSpeed;
     public float walkSpeed = 3f, sprintSpeed = 5f;
 
-    public float range = 1f, maxMass = 0.15f; // % in decimal * their own mass
+    public float range = 2.5f, maxMass = 0.15f; // % in decimal * their own mass
     public float terminalVelocity = 50f;
 
     public bool holding;
+    public float swayMultiplier = 2.5f;
     private GameObject heldObject;
-    public bool interactButtonPressed;
-    private bool jumpPressed;//, interactButtonPressed;
+    private Quaternion pickedRotation;
+
+    private bool jumpPressed;
     public bool isGrounded, usedStamina;
     private float absMin;
 
@@ -84,12 +86,12 @@ public class PlayerController : MonoBehaviour
         // else 
             // player can only push 
         if (playerInteract.action.WasPressedThisFrame()){
-            interactButtonPressed = true;
-        }
-        if (interactButtonPressed){
             Interact(); // if object mass > x player can push and pull but cant lift (need gear???)
-            interactButtonPressed = false;
         }
+        if (holding && playerAction.action.WasPressedThisFrame()){
+            ObjectThrow();
+        }
+        ObjectHold();
 
         Terminal();
     }
@@ -107,7 +109,6 @@ public class PlayerController : MonoBehaviour
         theRB.velocity = tempMove;
 
         Jump();
-        ObjectHold();
     }
 
     public void Sprint(){
@@ -153,7 +154,16 @@ public class PlayerController : MonoBehaviour
 
     private void Interact(){
         if (holding){
-            heldObject.transform.GetComponent<Rigidbody>().useGravity = true;
+            // get mouse input 
+            Rigidbody objRB = heldObject.transform.GetComponent<Rigidbody>();
+            Vector3 objScale = objRB.transform.localScale;
+            Transform cam = viewCam.transform;
+            float scale = (objScale.x + objScale.y + objScale.z) / 3; 
+            Vector3 camSway = ((cam.right * mouseInput.x) + (cam.up * mouseInput.y)) * swayMultiplier;
+            float damper = 1f/ Mathf.Max(objRB.mass * scale, 1f);
+
+            objRB.useGravity = true;
+            objRB.velocity = (theRB.velocity + camSway) * damper;
             heldObject = null;
             holding = false;
             // apply velocity to object based on player movement and camera sway (depends on mass)
@@ -161,20 +171,21 @@ public class PlayerController : MonoBehaviour
         else{
             Ray ray = viewCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             RaycastHit hit;
-            if (Physics.Raycast(ray, out hit)){
-                if (hit.transform.CompareTag("LooseObject") && hit.distance < range){ // range and mass increases when player holding out gravGun gear
+            if (Physics.Raycast(ray, out hit, range)){
+                if (hit.transform.CompareTag("LooseObject")){ // range and mass increases when player holding out gravGun gear
                     if (hit.transform.GetComponent<Rigidbody>().mass < maxMass){
                         heldObject = hit.transform.gameObject;
                         Debug.Log("can pick up");
                         // pick up object
                         // turn off gravity
                         holding = true;
+                        pickedRotation = Quaternion.Inverse(viewCam.transform.rotation) * heldObject.transform.rotation;
                         hit.transform.GetComponent<Rigidbody>().useGravity = false;
                     }
-                    else{
-                        Debug.Log("cant pick up");
+                    //else{
+                        //Debug.Log($"too heavy {hit.transform.GetComponent<Rigidbody>().mass}");
                         // push/pull object
-                    }
+                    //}
                     // pulls obj infront of player to the right
                 }
             }
@@ -183,9 +194,14 @@ public class PlayerController : MonoBehaviour
 
     private void ObjectHold(){
         if (holding && heldObject != null){
-            //velocity swinging the object around depends on mass of object
-            heldObject.transform.position = transform.position + transform.forward + transform.right * 0.4f;
+            Transform cam = viewCam.transform;
+            heldObject.transform.position = cam.position + cam.forward * 1.25f + cam.right * 0.5f;
+            heldObject.transform.rotation = viewCam.transform.rotation * pickedRotation;
         }
+    }
+
+    private void ObjectThrow(){
+        
     }
 
     private void Terminal(){ 

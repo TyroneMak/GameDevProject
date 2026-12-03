@@ -241,7 +241,9 @@ public class PlayerInformation : MonoBehaviour
         else{
             SpawnIcon(item, freeSlot);
             inventory[freeSlot] = item;
-            inventory[freeSlot].Picked = true;
+            if (!item.Consumable){
+                item.Picked = true;
+            }
             //Debug.Log($"Added {item.itemName} to inventory slot {freeSlot+1}");
 
             // create a child image that fits the slots
@@ -256,11 +258,11 @@ public class PlayerInformation : MonoBehaviour
         }
     }
 
-    public void RemoveItem(string itemID){
-        int itemIndex = SearchInvIndex(itemID);
+    public void RemoveItem(ItemMarker item){ // change string itemID to ItemMarker item
+        int itemIndex = SearchInvIndex(item);
         DestroyIcon(itemIndex);
         // only deactivate 
-        Debug.Log($"Removed {itemID} from inventory slot {itemIndex+1}");
+        Debug.Log($"Removed {item.ItemName} from inventory slot {itemIndex+1}");
 
         if (freeSlot == 0 || itemIndex < 0){
             return;
@@ -304,7 +306,7 @@ public class PlayerInformation : MonoBehaviour
             }
         }
 
-        RemoveItem(inventory[activeSlot].ItemName);
+        RemoveItem(inventory[activeSlot]);
         Instantiate(prefab, playerControl.transform.position + playerControl.transform.forward, Quaternion.identity);
     }
 
@@ -317,10 +319,10 @@ public class PlayerInformation : MonoBehaviour
         return -1;
     }
 
-    private int SearchInvIndex(string itemID){
+    private int SearchInvIndex(ItemMarker item){ 
         for (int i = 0; i < freeSlot; i ++){
             //Debug.Log($"Searching for {itemID} in slot {i+1}: {inventory[i].itemName}");
-            if (itemID == inventory[i].ItemName && inventory[i].Picked){
+            if (item == inventory[i]){
                 return i;
             }
         }
@@ -329,12 +331,12 @@ public class PlayerInformation : MonoBehaviour
 
     // if item is a consumable or can be consumed
     public void ConsumeItem(ItemMarker item){
-        RemoveItem(item.ItemName);
+        RemoveItem(item);
     }
 
     public void EquipItem(ItemMarker item){
         item.Equipable = false;
-        RemoveItem(item.ItemName);
+        RemoveItem(item);
         item.SetActive(true);
     }
 
