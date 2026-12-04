@@ -9,21 +9,21 @@ using UnityEngine;
 public class Pickup : MonoBehaviour
 {
     private PlayerInformation playerInfo;
-    public ItemMarker item;
-    public string itemID;
+    public ItemData item;
+    private ItemBehaviour behaviour;
 
     void Start()
     {
         playerInfo = PlayerInformation.instance;
         
-        foreach (var i in playerInfo.gameObject.GetComponents<ItemMarker>()){
-            if (i.ItemName == itemID){ // i == item
-                item = i;
+        foreach (var i in playerInfo.gameObject.GetComponents<ItemBehaviour>()){
+            if (i.data == item){ // i == item
+                behaviour = i;
                 break;
             }
         }
         // no gear found, destroy to prevent errors
-        if (item == null){
+        if (behaviour == null){
             //Debug.LogError("Item not found in player inventory: " + itemID);
             Destroy(gameObject);
         }
@@ -31,8 +31,8 @@ public class Pickup : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Player") && !item.Picked){
-            if (playerInfo.AddItem(item)){
+        if (other.CompareTag("Player") && !behaviour.Picked){
+            if (playerInfo.AddItem(behaviour)){
                 Destroy(gameObject);
             }
         }

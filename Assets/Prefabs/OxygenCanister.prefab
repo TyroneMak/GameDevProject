@@ -299,7 +299,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: effeba9674ce484419b739584c56a3e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  itemID: OxygenCanister
+  item: {fileID: 11400000, guid: 32fb322ab78c7a04fb35b141320ab501, type: 2}
 --- !u!136 &6294554039505429382
 CapsuleCollider:
   m_ObjectHideFlags: 0

@@ -89,7 +89,7 @@ public class PlayerController : MonoBehaviour
             ObjectDrop(false);
         }
         else if (playerInteract.action.WasPressedThisFrame()){
-            Debug.Log("pick");
+            //Debug.Log("pick");
             Interact(); // if object mass > x player can push and pull but cant lift (need gear???)
         }
         ObjectHold();
@@ -163,7 +163,6 @@ public class PlayerController : MonoBehaviour
                 if (hit.transform.CompareTag("LooseObject")){ 
                     if (hit.transform.GetComponent<Rigidbody>().mass < maxMass){
                         heldObject = hit.transform.gameObject;
-                        heldObject.layer = 2;
                         holding = true;
                         pickedRotation = Quaternion.Inverse(viewCam.transform.rotation) * heldObject.transform.rotation;
                         hit.transform.GetComponent<Rigidbody>().useGravity = false;
@@ -206,9 +205,7 @@ public class PlayerController : MonoBehaviour
             objRB.velocity = (throwMultiplier * viewCam.transform.forward + theRB.velocity) * damper;
         }
 
-        GameObject temp = heldObject;
         heldObject = null;
-        temp.layer = 0;
         holding = false;
     }
 

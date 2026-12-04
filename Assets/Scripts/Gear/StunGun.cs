@@ -7,13 +7,12 @@ using UnityEngine.UIElements;
 /// Stun gun shooting. Left click fires a ray from the centre of the screen; each shot costs energy
 /// only works while the gun is the equipped hotbar item.
 /// </summary>
-public class StunGun : MonoBehaviour, ItemMarker
+public class StunGun : ItemBehaviour
 {
     private PlayerInformation playerInfo;
 
     public Camera viewCam;
     public InputActionReference fireAction;
-    public GameObject stunGunIcon;
     public GameObject stunRay;
 
     private float shotTime;
@@ -21,15 +20,9 @@ public class StunGun : MonoBehaviour, ItemMarker
     public float cooldown = 1f;
     public float energyPerShot = 2.5f;
 
-    public GameObject Icon {get; set;}
-    public bool Consumable {get;} = false;
-    public bool Equipable {get; set;} = false;
-    public string ItemName {get;} = "StunGun";
-    public bool Picked {get; set;}  = false;
-
     void Awake()
     {
-        Icon = stunGunIcon;
+        
     }
 
     void Start()
@@ -85,12 +78,8 @@ public class StunGun : MonoBehaviour, ItemMarker
         shotTime = cooldown; // Reset cooldown
     }
 
-    public void SetActive(bool active){
-        enabled = active;
-    }
-
-    public void RemoveFromInv(){
-        enabled = false;
-        Picked = false; 
+    public override void RemoveFromInv(){
+        base.RemoveFromInv();
+        Picked = false;
     }
 }

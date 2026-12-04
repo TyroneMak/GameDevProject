@@ -10,13 +10,12 @@ using UnityEngine.UI;
 /// then stays on and spends energy from ElectricitySystem when in use.
 /// Hold the jump key in mid-air to thrust; drains energy per second while thrusting.
 /// </summary>
-public class Booster : MonoBehaviour, ItemMarker
+public class Booster : ItemBehaviour
 {
     private PlayerController playerControl;
     private PlayerInformation playerInfo;
     public InputActionReference boostButton;
     public InputActionReference actionButton;
-    public GameObject boosterIcon;
 
     public float energyNeeded = 1f;
     public float jetAcceleration = 2.5f;
@@ -26,16 +25,10 @@ public class Booster : MonoBehaviour, ItemMarker
     private float lastBoost;
     private bool boosting;
 
-    public GameObject Icon {get; set;}
-    public bool Consumable {get;} = false; 
-    public bool Equipable {get; set;} = true; // false to use
-    public string ItemName {get;} = "Booster";
-    public bool Picked {get; set;}  = false;
-
 
     void Awake()
     {
-        Icon = boosterIcon;
+        Equipable = true;
     }
 
     void Start()
@@ -115,18 +108,12 @@ public class Booster : MonoBehaviour, ItemMarker
         }
     }
 
-    public void SetActive(bool active){
-        enabled = active;
-    }
-
-    public void RemoveFromInv(){
+    public override void RemoveFromInv(){
         if (!Equipable){
             return;
         }
-        else{
-            enabled = false;
-            Picked = false;
-        }   
+        enabled = false;
+        Picked = false;
     }
 
     public void Equip(){

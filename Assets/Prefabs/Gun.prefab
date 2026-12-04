@@ -48,7 +48,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: effeba9674ce484419b739584c56a3e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  itemID: Gun
+  item: {fileID: 11400000, guid: d6d011e6314c08046b7decfbb9b53bfb, type: 2}
 --- !u!65 &989363915243140288
 BoxCollider:
   m_ObjectHideFlags: 0

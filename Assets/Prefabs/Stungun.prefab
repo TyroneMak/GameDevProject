@@ -48,7 +48,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: effeba9674ce484419b739584c56a3e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  itemID: StunGun
+  item: {fileID: 11400000, guid: ab3fe9ce2cc75a4409c066e2cac97316, type: 2}
 --- !u!65 &9136634594175292828
 BoxCollider:
   m_ObjectHideFlags: 0

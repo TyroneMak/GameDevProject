@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b98bbd6688b221f498bce90e888f6a84, type: 3}
+  m_Name: OxygenCanister
+  m_EditorClassIdentifier: 
+  itemName: OxygenCanister
+  icon: {fileID: 7244330716087914968, guid: 28e67021037b2c945b2572b330e21100, type: 3}
+  consumable: 1
+  pickupPrefab: {fileID: 3123124173396847237, guid: f4cb8b95aee3a924c9cf8d05b7beec5a, type: 3}

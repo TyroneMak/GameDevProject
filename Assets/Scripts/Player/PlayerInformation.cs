@@ -17,7 +17,7 @@ public class PlayerInformation : MonoBehaviour
     public GameObject[] activeslot;
     public GameObject[] inactiveSlots;
     private InputActionReference[] slots;
-    private ItemMarker[] inventory;
+    private ItemBehaviour[] inventory;
     public GameObject[] itemPrefabs;
     private int freeSlot;
 
@@ -58,7 +58,7 @@ public class PlayerInformation : MonoBehaviour
         safeFall *= -gravacceleration.y;
         takenDamage = false;
         slots = new[] {slot1, slot2, slot3};
-        inventory = new ItemMarker[3];
+        inventory = new ItemBehaviour[3];
         //itemPrefabs = new GameObject[] {booster, stunGun};
         freeSlot = 0;
     }
@@ -222,12 +222,12 @@ public class PlayerInformation : MonoBehaviour
             activeslot[i].SetActive(i == activate);
             inactiveSlots[i].SetActive(i != activate);
             if (inventory[i] != null){
-                inventory[i].SetActive(inventory[i].ItemName == inventory[activate].ItemName);
+                inventory[i].SetActive(inventory[i].data.itemName == inventory[activate].data.itemName);
             }
         }
     }
 
-    public bool AddItem(ItemMarker item){
+    public bool AddItem(ItemBehaviour item){
         //for (int i = 0; i < freeSlot; i ++){
         //    if (inventory[i] != null){
         //        Debug.Log(inventory[i].itemName);
@@ -240,7 +240,7 @@ public class PlayerInformation : MonoBehaviour
         else{
             SpawnIcon(item, freeSlot);
             inventory[freeSlot] = item;
-            if (!item.Consumable){
+            if (!item.data.consumable){
                 item.Picked = true;
             }
             //Debug.Log($"Added {item.itemName} to inventory slot {freeSlot+1}");
@@ -250,7 +250,7 @@ public class PlayerInformation : MonoBehaviour
         }
     }
 
-    public void RemoveItem(ItemMarker item){ // change string itemID to ItemMarker item
+    public void RemoveItem(ItemBehaviour item){ // change string itemID to ItemMarker item
         int itemIndex = CurrentlyActive();
         DestroyIcon(itemIndex);
         // only deactivate 
@@ -282,19 +282,14 @@ public class PlayerInformation : MonoBehaviour
     private void DropItem(){
         int activeSlot = CurrentlyActive();
         // find prefab that has script itemID same as inventory[activeSlot].ItemName
-        GameObject prefab = null;
         if (activeSlot < 0){
             return;
         }
 
         //Debug.Log($"dropping {inventory[activeSlot].ItemName} from inventory slot {activeSlot+1}");
-
-        for (int i = 0; i < itemPrefabs.Length; i++){
-            var pickup = itemPrefabs[i].GetComponent<Pickup>();
-            if (pickup.itemID == inventory[activeSlot].ItemName){
-                prefab = itemPrefabs[i];
-                break;
-            }
+        GameObject prefab = inventory[activeSlot].data.pickupPrefab;
+        if (prefab == null){
+            return;
         }
 
         RemoveItem(inventory[activeSlot]);
@@ -310,7 +305,7 @@ public class PlayerInformation : MonoBehaviour
         return -1;
     }
 
-    private int SearchInvIndex(ItemMarker item){ 
+    private int SearchInvIndex(ItemBehaviour item){ 
         for (int i = 0; i < freeSlot; i ++){
             //Debug.Log($"Searching for {itemID} in slot {i+1}: {inventory[i].itemName}");
             if (item == inventory[i]){
@@ -321,18 +316,18 @@ public class PlayerInformation : MonoBehaviour
     }
 
     // if item is a consumable or can be consumed
-    public void ConsumeItem(ItemMarker item){
+    public void ConsumeItem(ItemBehaviour item){
         RemoveItem(item);
     }
 
-    public void EquipItem(ItemMarker item){
+    public void EquipItem(ItemBehaviour item){
         item.Equipable = false;
         RemoveItem(item);
         item.SetActive(true);
     }
 
-    private void SpawnIcon(ItemMarker item, int slotIndex){
-        GameObject prefab = item.Icon;
+    private void SpawnIcon(ItemBehaviour item, int slotIndex){
+        GameObject prefab = item.data.icon;
         //"Spawning icon for {item.ItemName} in slot {slotIndex+1}");
 
         Instantiate(prefab, activeslot[slotIndex].transform).transform.localPosition = Vector3.zero;

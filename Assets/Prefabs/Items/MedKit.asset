@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b98bbd6688b221f498bce90e888f6a84, type: 3}
+  m_Name: MedKit
+  m_EditorClassIdentifier: 
+  itemName: MedKit
+  icon: {fileID: 4229384040665489768, guid: f46486e4ae38e0248a07d57cd5884c9a, type: 3}
+  consumable: 1
+  pickupPrefab: {fileID: 3246732539161556772, guid: 715bb5da5e82cf04a919e17c9ccc2aaa, type: 3}

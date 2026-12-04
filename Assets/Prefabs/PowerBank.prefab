@@ -46,7 +46,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: effeba9674ce484419b739584c56a3e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  itemID: PowerBank
+  item: {fileID: 11400000, guid: 67f1af6df1a3d5a48b8fbb8859356d92, type: 2}
 --- !u!65 &892190818800206821
 BoxCollider:
   m_ObjectHideFlags: 0

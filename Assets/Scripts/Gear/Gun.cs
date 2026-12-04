@@ -3,14 +3,13 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class Gun : MonoBehaviour, ItemMarker
+public class Gun : ItemBehaviour
 {
     private PlayerInformation playerInfo;
     private PlayerController playerControl;
 
     public Camera viewCam;
     public InputActionReference fireAction;
-    public GameObject gunIcon;
     public GameObject bullet;
 
     private float  shotTime;
@@ -18,15 +17,9 @@ public class Gun : MonoBehaviour, ItemMarker
     public float cooldown = 0.5f;
     public float energyPerShot = 2.5f;
 
-    public GameObject Icon {get; set;}
-    public bool Consumable {get;} = false;
-    public bool Equipable {get; set;} = false;
-    public string ItemName {get;} = "Gun";
-    public bool Picked {get; set;}  = false;
-
     void Awake()
     {
-        Icon = gunIcon;
+       
     }
 
     // Start is called before the first frame update
@@ -56,13 +49,8 @@ public class Gun : MonoBehaviour, ItemMarker
         shotTime = cooldown;
     }
 
-    public void SetActive(bool active){
-        enabled = active;
-    }
-
-    public void RemoveFromInv(){
-        enabled = false;
+    public override void RemoveFromInv(){
+        base.RemoveFromInv();
         Picked = false;
-         
     }
 }

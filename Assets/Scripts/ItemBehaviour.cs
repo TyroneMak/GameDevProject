@@ -6,7 +6,7 @@ public abstract class ItemBehaviour : MonoBehaviour
 {
     public ItemData data;
     public bool Picked {get; set;}
-    public bool Equiped {get; set;}
+    public bool Equipable {get; set;}
 
     public virtual void SetActive(bool active){
         enabled = active;

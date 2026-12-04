@@ -259,7 +259,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: effeba9674ce484419b739584c56a3e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  itemID: MedKit
+  item: {fileID: 11400000, guid: 49e2fce0d1e5dab40beb847d274b0ead, type: 2}
 --- !u!65 &1222244669102831595
 BoxCollider:
   m_ObjectHideFlags: 0

@@ -152,7 +152,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: effeba9674ce484419b739584c56a3e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  itemID: Booster
+  item: {fileID: 11400000, guid: 7af32e7c0b3beb54c804ea4f703ce81a, type: 2}
 --- !u!1 &6531642701301229209
 GameObject:
   m_ObjectHideFlags: 0
