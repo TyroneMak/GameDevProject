@@ -5,8 +5,7 @@ using UnityEngine.InputSystem;
 
 public class OxygenCanister : MonoBehaviour, ItemMarker
 {
-    private PlayerInformation playerinfo;
-    private PlayerController playerControl;
+    private PlayerInformation playerInfo;
     public GameObject OxygenCanisterIcon;
 
     public InputActionReference consumeAction;
@@ -27,16 +26,15 @@ public class OxygenCanister : MonoBehaviour, ItemMarker
     // Start is called before the first frame update
     void Start()
     {
-        playerinfo = PlayerInformation.instance;
-        playerControl = PlayerController.instance;
+        playerInfo = PlayerInformation.instance;
     }
 
     // Update is called once per frame
     void Update()
     {
         if (consumeAction.action.WasPressedThisFrame()){
-            playerinfo.OxygenChange(oxygenGain);
-            playerinfo.ConsumeItem(this);
+            playerInfo.OxygenChange(oxygenGain);
+            playerInfo.ConsumeItem(this);
         }
     }
 

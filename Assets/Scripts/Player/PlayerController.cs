@@ -26,8 +26,6 @@ public class PlayerController : MonoBehaviour
     public float walkSpeed = 3f, sprintSpeed = 5f;
 
     public float range = 2.5f, maxMass = 0.15f; // % in decimal * their own mass
-    public float terminalVelocity = 50f;
-
     public bool holding;
     public float swayMultiplier = 1.5f, throwMultiplier = 5f;
     private GameObject heldObject;
@@ -43,6 +41,7 @@ public class PlayerController : MonoBehaviour
     public float jumpVelocity = 15f;
     public float staminaSprint = 1f, staminaJump = 3f, oxygenJump = 1f;
 
+    public float terminalVelocity = 50f;
 
     void Awake()
     {
@@ -85,11 +84,13 @@ public class PlayerController : MonoBehaviour
             // player can interact
         // else 
             // player can only push 
-        if (playerInteract.action.WasPressedThisFrame()){
-            Interact(); // if object mass > x player can push and pull but cant lift (need gear???)
-        }
         if (holding && playerAction.action.WasPressedThisFrame()){
-            ObjectToss(false);
+            Debug.Log("throw");
+            ObjectDrop(false);
+        }
+        else if (playerInteract.action.WasPressedThisFrame()){
+            Debug.Log("pick");
+            Interact(); // if object mass > x player can push and pull but cant lift (need gear???)
         }
         ObjectHold();
 
@@ -154,25 +155,22 @@ public class PlayerController : MonoBehaviour
 
     private void Interact(){
         if (holding){
-            ObjectToss(true);
+            ObjectDrop(true);
         }
         else{
             Ray ray = viewCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            RaycastHit hit;
-            if (Physics.Raycast(ray, out hit, range)){
-                if (hit.transform.CompareTag("LooseObject")){ // range and mass increases when player holding out gravGun gear
+            if (Physics.Raycast(ray, out RaycastHit hit, range)){
+                if (hit.transform.CompareTag("LooseObject")){ 
                     if (hit.transform.GetComponent<Rigidbody>().mass < maxMass){
                         heldObject = hit.transform.gameObject;
-                        Debug.Log("can pick up");
-                        // pick up object
-                        // turn off gravity
+                        heldObject.layer = 2;
                         holding = true;
                         pickedRotation = Quaternion.Inverse(viewCam.transform.rotation) * heldObject.transform.rotation;
                         hit.transform.GetComponent<Rigidbody>().useGravity = false;
                     }
                     //else{
-                        //Debug.Log($"too heavy {hit.transform.GetComponent<Rigidbody>().mass}");
-                        // push/pull object
+                    //Debug.Log($"too heavy {hit.transform.GetComponent<Rigidbody>().mass}");
+                    // push/pull object
                     //}
                     // pulls obj infront of player to the right
                 }
@@ -183,29 +181,35 @@ public class PlayerController : MonoBehaviour
     private void ObjectHold(){
         if (holding && heldObject != null){
             Transform cam = viewCam.transform;
-            heldObject.transform.position = cam.position + cam.forward * 1.25f + cam.right * 0.5f;
-            heldObject.transform.rotation = viewCam.transform.rotation * pickedRotation;
+            Vector3 objScale = heldObject.transform.GetComponent<Rigidbody>().transform.localScale;
+            float scale = (objScale.x + objScale.y + objScale.z) / 3; 
+            heldObject.transform.SetPositionAndRotation(cam.position + 2f * scale * cam.forward + cam.right * 0.5f, viewCam.transform.rotation * pickedRotation);
         }
     }
 
-    private void ObjectToss(bool drop){
-        // get mouse input 
+    public void ObjectDrop(bool drop){
         Rigidbody objRB = heldObject.transform.GetComponent<Rigidbody>();
         objRB.useGravity = true;
-        heldObject = null;
-        holding = false;
         Vector3 objScale = objRB.transform.localScale;
         float scale = (objScale.x + objScale.y + objScale.z) / 3; 
         float damper = 1f/ Mathf.Max(objRB.mass * scale, 1f);
+
         if (drop){
             Transform cam = viewCam.transform;
             Vector3 camSway = ((cam.right * mouseInput.x) + (cam.up * mouseInput.y)) * swayMultiplier;
             objRB.velocity = (camSway + theRB.velocity) * damper;
         }
         else{
+            if (gameObject.GetComponent<GravGun>().enabled){
+                damper = 1f;
+            }
             objRB.velocity = (throwMultiplier * viewCam.transform.forward + theRB.velocity) * damper;
         }
-        
+
+        GameObject temp = heldObject;
+        heldObject = null;
+        temp.layer = 0;
+        holding = false;
     }
 
     private void Terminal(){ 

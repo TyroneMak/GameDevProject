@@ -5,8 +5,7 @@ using UnityEngine.InputSystem;
 
 public class MedKit : MonoBehaviour, ItemMarker
 {
-    private PlayerInformation playerinfo;
-    private PlayerController playerControl;
+    private PlayerInformation playerInfo;
     public GameObject HealthKitIcon;
 
     public InputActionReference consumeAction;
@@ -27,16 +26,15 @@ public class MedKit : MonoBehaviour, ItemMarker
     // Start is called before the first frame update
     void Start()
     {
-        playerinfo = PlayerInformation.instance;
-        playerControl = PlayerController.instance;
+        playerInfo = PlayerInformation.instance;
     }
 
     // Update is called once per frame
     void Update()
     {
         if (consumeAction.action.WasPressedThisFrame()){
-            playerinfo.EnergyChange(healthGain);
-            playerinfo.ConsumeItem(this);
+            playerInfo.HealthChange(healthGain);
+            playerInfo.ConsumeItem(this);
         }
     }
 

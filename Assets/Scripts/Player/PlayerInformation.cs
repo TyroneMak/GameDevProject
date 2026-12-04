@@ -57,7 +57,6 @@ public class PlayerInformation : MonoBehaviour
         Vector3 gravacceleration = Physics.gravity;
         safeFall *= -gravacceleration.y;
         takenDamage = false;
-        //Debug.Log(safeFall);
         slots = new[] {slot1, slot2, slot3};
         inventory = new ItemMarker[3];
         //itemPrefabs = new GameObject[] {booster, stunGun};
@@ -223,7 +222,7 @@ public class PlayerInformation : MonoBehaviour
             activeslot[i].SetActive(i == activate);
             inactiveSlots[i].SetActive(i != activate);
             if (inventory[i] != null){
-                inventory[i].SetActive(i == activate);
+                inventory[i].SetActive(inventory[i].ItemName == inventory[activate].ItemName);
             }
         }
     }
@@ -246,23 +245,16 @@ public class PlayerInformation : MonoBehaviour
             }
             //Debug.Log($"Added {item.itemName} to inventory slot {freeSlot+1}");
 
-            // create a child image that fits the slots
-            /*GameObject itemIcon = new GameObject("RawImage");
-            itemIcon.transform.SetParent(activeslot[i].transform, false); 
-            itemIcon.transform.SetParent(inSlots[i].transform, false); 
-            RawImage rawImage = itemIcon.AddComponent<RawImage>();
-            rawImage.texture = item.texure;*/
-
             freeSlot ++;
             return true;
         }
     }
 
     public void RemoveItem(ItemMarker item){ // change string itemID to ItemMarker item
-        int itemIndex = SearchInvIndex(item);
+        int itemIndex = CurrentlyActive();
         DestroyIcon(itemIndex);
         // only deactivate 
-        Debug.Log($"Removed {item.ItemName} from inventory slot {itemIndex+1}");
+        //Debug.Log($"Removed {item.ItemName} from inventory slot {itemIndex+1}");
 
         if (freeSlot == 0 || itemIndex < 0){
             return;
@@ -270,10 +262,7 @@ public class PlayerInformation : MonoBehaviour
         else{
             for (int j = itemIndex+1; j < freeSlot; j++){
                 inventory[j-1] = inventory[j];
-
-                // redo the images 
-                // remove all children or the itemname child whichever is faster
-                // shift the others down
+                
                 Destroy(activeslot[j-1].transform.GetChild(0).gameObject);
                 Destroy(inactiveSlots[j-1].transform.GetChild(0).gameObject);
                 SpawnIcon(inventory[j-1], j-1);
@@ -297,6 +286,8 @@ public class PlayerInformation : MonoBehaviour
         if (activeSlot < 0){
             return;
         }
+
+        //Debug.Log($"dropping {inventory[activeSlot].ItemName} from inventory slot {activeSlot+1}");
 
         for (int i = 0; i < itemPrefabs.Length; i++){
             var pickup = itemPrefabs[i].GetComponent<Pickup>();
@@ -342,7 +333,7 @@ public class PlayerInformation : MonoBehaviour
 
     private void SpawnIcon(ItemMarker item, int slotIndex){
         GameObject prefab = item.Icon;
-        Debug.Log($"Spawning icon for {item.ItemName} in slot {slotIndex+1}");
+        //"Spawning icon for {item.ItemName} in slot {slotIndex+1}");
 
         Instantiate(prefab, activeslot[slotIndex].transform).transform.localPosition = Vector3.zero;
         Instantiate(prefab, inactiveSlots[slotIndex].transform).transform.localPosition = Vector3.zero;

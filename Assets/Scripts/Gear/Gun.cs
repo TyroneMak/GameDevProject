@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 public class Gun : MonoBehaviour, ItemMarker
 {
-    private PlayerInformation playerinfo;
+    private PlayerInformation playerInfo;
     private PlayerController playerControl;
 
     public Camera viewCam;
@@ -32,7 +32,7 @@ public class Gun : MonoBehaviour, ItemMarker
     // Start is called before the first frame update
     void Start()
     {
-        playerinfo = PlayerInformation.instance;
+        playerInfo = PlayerInformation.instance;
         playerControl = PlayerController.instance;
         shotTime = cooldown;
     }
@@ -41,7 +41,7 @@ public class Gun : MonoBehaviour, ItemMarker
     void Update()
     {
         shotTime -= Time.deltaTime;
-        if (fireAction.action.WasPressedThisFrame() && shotTime <= 0 && playerinfo.currentEnergy >= energyPerShot){
+        if (fireAction.action.WasPressedThisFrame() && shotTime <= 0 && playerInfo.currentEnergy >= energyPerShot){
             Shoot();
         }
     }
@@ -52,7 +52,7 @@ public class Gun : MonoBehaviour, ItemMarker
         Quaternion cameraXRotation = Quaternion.Euler(viewCam.transform.localEulerAngles.x + 90, 0, 0);
         Quaternion Finalrotation = bullet.transform.rotation * playerYRotation * cameraXRotation;
         Instantiate(bullet, firePoint, Finalrotation);
-        playerinfo.EnergyChange(-energyPerShot);
+        playerInfo.EnergyChange(-energyPerShot);
         shotTime = cooldown;
     }
 

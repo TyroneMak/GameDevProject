@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 public class Flashlight : MonoBehaviour
 {
-    private PlayerInformation playerinfo;
+    private PlayerInformation playerInfo;
 
     public Light flashlight;
     public InputActionReference fireAction;
@@ -18,7 +18,7 @@ public class Flashlight : MonoBehaviour
     // Start is called before the first frame update
     void Start()
     {
-        playerinfo = PlayerInformation.instance;
+        playerInfo = PlayerInformation.instance;
         active = false;
         flashlight.enabled = false;
     }
@@ -39,9 +39,9 @@ public class Flashlight : MonoBehaviour
         }
 
         if (active){
-            if (playerinfo.currentEnergy >= energyPerTick){
+            if (playerInfo.currentEnergy >= energyPerTick){
                 if (Time.time - lastTick > lightTick){
-                    playerinfo.EnergyChange(-energyPerTick);
+                    playerInfo.EnergyChange(-energyPerTick);
                     lastTick = Time.time;
                 }
             }

@@ -8,15 +8,15 @@ using UnityEngine;
 /// </summary>
 public class Pickup : MonoBehaviour
 {
-    private PlayerInformation playerinfo;
+    private PlayerInformation playerInfo;
     public ItemMarker item;
     public string itemID;
 
     void Start()
     {
-        playerinfo = PlayerInformation.instance;
+        playerInfo = PlayerInformation.instance;
         
-        foreach (var i in playerinfo.gameObject.GetComponents<ItemMarker>()){
+        foreach (var i in playerInfo.gameObject.GetComponents<ItemMarker>()){
             if (i.ItemName == itemID){ // i == item
                 item = i;
                 break;
@@ -31,11 +31,8 @@ public class Pickup : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        Debug.Log("Player entered pickup trigger");
         if (other.CompareTag("Player") && !item.Picked){
-            //Debug.Log("can pick up");
-            if (playerinfo.AddItem(item)){
-                //Debug.Log("picked");
+            if (playerInfo.AddItem(item)){
                 Destroy(gameObject);
             }
         }

@@ -9,8 +9,7 @@ using UnityEngine.UIElements;
 /// </summary>
 public class StunGun : MonoBehaviour, ItemMarker
 {
-    private PlayerInformation playerinfo;
-    private PlayerController playerControl;
+    private PlayerInformation playerInfo;
 
     public Camera viewCam;
     public InputActionReference fireAction;
@@ -35,8 +34,7 @@ public class StunGun : MonoBehaviour, ItemMarker
 
     void Start()
     {
-        playerinfo = PlayerInformation.instance;
-        playerControl = PlayerController.instance;
+        playerInfo = PlayerInformation.instance;
         shotTime = cooldown;
         // not consumable
     }
@@ -44,7 +42,7 @@ public class StunGun : MonoBehaviour, ItemMarker
     void Update()
     {
         shotTime -= Time.deltaTime;
-        if (fireAction.action.WasPressedThisFrame() && shotTime <= 0 && playerinfo.currentEnergy >= energyPerShot){
+        if (fireAction.action.WasPressedThisFrame() && shotTime <= 0 && playerInfo.currentEnergy >= energyPerShot){
             Shoot();
         }
     }
@@ -83,7 +81,7 @@ public class StunGun : MonoBehaviour, ItemMarker
 
         GameObject instantiatedRay = Instantiate(stunRay, firePoint, Finalrotation);
         instantiatedRay.GetComponent<StunRay>().hitPoint = hitPoint;
-        playerinfo.EnergyChange(-energyPerShot);
+        playerInfo.EnergyChange(-energyPerShot);
         shotTime = cooldown; // Reset cooldown
     }
 

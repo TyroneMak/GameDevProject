@@ -13,7 +13,7 @@ using UnityEngine.UI;
 public class Booster : MonoBehaviour, ItemMarker
 {
     private PlayerController playerControl;
-    private PlayerInformation playerinfo;
+    private PlayerInformation playerInfo;
     public InputActionReference boostButton;
     public InputActionReference actionButton;
     public GameObject boosterIcon;
@@ -44,7 +44,7 @@ public class Booster : MonoBehaviour, ItemMarker
         lastBoost = energyTick;
         jetVelocity = 0f;
         playerControl = PlayerController.instance;
-        playerinfo = PlayerInformation.instance;
+        playerInfo = PlayerInformation.instance;
     }
 
     void Update()
@@ -65,11 +65,11 @@ public class Booster : MonoBehaviour, ItemMarker
 
     private void CanBoost(){
         if (boostButton.action.IsPressed()){
-            if (!boosting && playerinfo.currentEnergy >= energyNeeded && !playerControl.isGrounded && playerControl.theRB.velocity.y < 0.5f){
+            if (!boosting && playerInfo.currentEnergy >= energyNeeded && !playerControl.isGrounded && playerControl.theRB.velocity.y < 0.5f){
                 boosting = true;
             }
             if (boosting && (lastBoost <= 0)){
-                playerinfo.EnergyChange(-energyNeeded);
+                playerInfo.EnergyChange(-energyNeeded);
                 lastBoost = energyTick;
             }
         }
@@ -131,8 +131,7 @@ public class Booster : MonoBehaviour, ItemMarker
 
     public void Equip(){
         if (Equipable && actionButton.action.IsPressed()){
-            //Debug.Log("EQUIP");
-            playerinfo.EquipItem(this);
+            playerInfo.EquipItem(this);
             Equipable = false;
         }// can now use and is removed from inventory
     }
