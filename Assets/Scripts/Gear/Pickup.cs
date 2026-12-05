@@ -9,6 +9,7 @@ using UnityEngine;
 public class Pickup : MonoBehaviour
 {
     private PlayerInformation playerInfo;
+    private InventoryNew inv;
     public ItemData item;
     private ItemBehaviour behaviour;
 
@@ -27,12 +28,13 @@ public class Pickup : MonoBehaviour
             //Debug.LogError("Item not found in player inventory: " + itemID);
             Destroy(gameObject);
         }
+        inv = playerInfo.gameObject.GetComponent<InventoryNew>();
     }
 
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player") && !behaviour.Picked){
-            if (playerInfo.AddItem(behaviour)){
+            if (inv.AddItem(behaviour)){
                 Destroy(gameObject);
             }
         }

@@ -5,10 +5,7 @@ using UnityEngine.InputSystem;
 
 public class GravGun : ItemBehaviour
 {
-    private PlayerController playerControl;
-
     public InputActionReference playerAction;
-    public PlayerInformation playerInfo;
     private InputActionReference Temp;
 
     public float multiplier = 5f;
@@ -19,8 +16,6 @@ public class GravGun : ItemBehaviour
 
     void Awake()
     {
-        playerControl = PlayerController.instance;
-        playerInfo = PlayerInformation.instance;
         Temp = playerControl.playerInteract;
     }
 

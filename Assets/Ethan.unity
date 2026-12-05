@@ -905,6 +905,7 @@ GameObject:
   - component: {fileID: 280334711}
   - component: {fileID: 280334710}
   - component: {fileID: 280334712}
+  - component: {fileID: 280334723}
   - component: {fileID: 280334716}
   - component: {fileID: 280334714}
   - component: {fileID: 280334720}
@@ -1034,25 +1035,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a321a3e8b2407ac4d9e8e4754a07c158, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  slot1: {fileID: -6168592095236447959, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  slot2: {fileID: 6781966197181683922, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  slot3: {fileID: 1104228967183338946, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  dropItem: {fileID: -268902005946135783, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  activeslot:
-  - {fileID: 1850575676}
-  - {fileID: 1057534639}
-  - {fileID: 1026853214}
-  inactiveSlots:
-  - {fileID: 2007667438}
-  - {fileID: 1440974721}
-  - {fileID: 1094792573}
-  itemPrefabs:
-  - {fileID: 5721431296055492656, guid: bc398415630ad654f83c99299c5e36bd, type: 3}
-  - {fileID: 849626134484255805, guid: bcdbfbe0f5ed9f941a690f069a4e308f, type: 3}
-  - {fileID: 195493857014316588, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
-  - {fileID: 3191263766876752818, guid: b862f156909db734da46b7020fe17ff9, type: 3}
-  - {fileID: 3246732539161556772, guid: 715bb5da5e82cf04a919e17c9ccc2aaa, type: 3}
-  - {fileID: 3123124173396847237, guid: f4cb8b95aee3a924c9cf8d05b7beec5a, type: 3}
   currentOxygen: 0
   currentEnergy: 0
   currentHealth: 0
@@ -1170,7 +1152,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   data: {fileID: 11400000, guid: c48004b6e416e6c44b07aa82d5118520, type: 2}
   playerAction: {fileID: 1120369429361536294, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  playerInfo: {fileID: 0}
   multiplier: 5
   energyUse: 5
   energyTick: 0.5
@@ -1204,6 +1185,38 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: 49e2fce0d1e5dab40beb847d274b0ead, type: 2}
   consumeAction: {fileID: 1408071070382258234, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   healthGain: 10
+--- !u!114 &280334723
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 280334692}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 942d044532f35d844b55899410b5b7a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  slot1: {fileID: -6168592095236447959, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  slot2: {fileID: 6781966197181683922, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  slot3: {fileID: 1104228967183338946, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  dropItem: {fileID: -268902005946135783, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  activeslot:
+  - {fileID: 1850575676}
+  - {fileID: 1057534639}
+  - {fileID: 1026853214}
+  inactiveSlots:
+  - {fileID: 2007667438}
+  - {fileID: 1440974721}
+  - {fileID: 1094792573}
+  itemPrefabs:
+  - {fileID: 195493857014316588, guid: e7b513a46e4d3e74db158828bd5f5a45, type: 3}
+  - {fileID: 849626134484255805, guid: bcdbfbe0f5ed9f941a690f069a4e308f, type: 3}
+  - {fileID: 7004767689836491453, guid: 9785b8f3b9376f5418a7298318967f62, type: 3}
+  - {fileID: 5721431296055492656, guid: bc398415630ad654f83c99299c5e36bd, type: 3}
+  - {fileID: 3246732539161556772, guid: 715bb5da5e82cf04a919e17c9ccc2aaa, type: 3}
+  - {fileID: 3191263766876752818, guid: b862f156909db734da46b7020fe17ff9, type: 3}
+  - {fileID: 3123124173396847237, guid: f4cb8b95aee3a924c9cf8d05b7beec5a, type: 3}
 --- !u!1 &283324667
 GameObject:
   m_ObjectHideFlags: 0
@@ -6726,7 +6739,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7894622047996145654, guid: 9785b8f3b9376f5418a7298318967f62, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -10
+      value: 9.5
       objectReference: {fileID: 0}
     - target: {fileID: 7894622047996145654, guid: 9785b8f3b9376f5418a7298318967f62, type: 3}
       propertyPath: m_LocalRotation.w

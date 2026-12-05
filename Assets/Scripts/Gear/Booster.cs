@@ -12,8 +12,6 @@ using UnityEngine.UI;
 /// </summary>
 public class Booster : ItemBehaviour
 {
-    private PlayerController playerControl;
-    private PlayerInformation playerInfo;
     public InputActionReference boostButton;
     public InputActionReference actionButton;
 
@@ -36,8 +34,6 @@ public class Booster : ItemBehaviour
         boosting = false;
         lastBoost = energyTick;
         jetVelocity = 0f;
-        playerControl = PlayerController.instance;
-        playerInfo = PlayerInformation.instance;
     }
 
     void Update()
@@ -118,7 +114,7 @@ public class Booster : ItemBehaviour
 
     public void Equip(){
         if (Equipable && actionButton.action.IsPressed()){
-            playerInfo.EquipItem(this);
+            playerInfo.gameObject.GetComponent<InventoryNew>().EquipItem(this);
             Equipable = false;
         }// can now use and is removed from inventory
     }

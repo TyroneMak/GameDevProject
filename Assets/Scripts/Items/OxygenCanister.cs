@@ -5,8 +5,6 @@ using UnityEngine.InputSystem;
 
 public class OxygenCanister : ItemBehaviour
 {
-    private PlayerInformation playerInfo;
-
     public InputActionReference consumeAction;
 
     public float oxygenGain = 10f;
@@ -20,7 +18,7 @@ public class OxygenCanister : ItemBehaviour
     // Start is called before the first frame update
     void Start()
     {
-        playerInfo = PlayerInformation.instance;
+        
     }
 
     // Update is called once per frame
@@ -28,7 +26,7 @@ public class OxygenCanister : ItemBehaviour
     {
         if (consumeAction.action.WasPressedThisFrame()){
             playerInfo.OxygenChange(oxygenGain);
-            playerInfo.ConsumeItem(this);
+            playerInfo.gameObject.GetComponent<InventoryNew>().ConsumeItem(this);
         }
     }
 }

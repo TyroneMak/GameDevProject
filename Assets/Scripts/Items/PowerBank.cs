@@ -5,8 +5,6 @@ using UnityEngine.InputSystem;
 
 public class PowerBank : ItemBehaviour
 {
-    private PlayerInformation playerInfo;
-
     public InputActionReference consumeAction;
 
     public float energyGain = 10f;
@@ -19,7 +17,7 @@ public class PowerBank : ItemBehaviour
     // Start is called before the first frame update
     void Start()
     {
-        playerInfo = PlayerInformation.instance;
+        
     }
 
     // Update is called once per frame
@@ -27,7 +25,7 @@ public class PowerBank : ItemBehaviour
     {
         if (consumeAction.action.WasPressedThisFrame()){
             playerInfo.EnergyChange(energyGain);
-            playerInfo.ConsumeItem(this);
+            playerInfo.gameObject.GetComponent<InventoryNew>().ConsumeItem(this);
         }
     }
 }

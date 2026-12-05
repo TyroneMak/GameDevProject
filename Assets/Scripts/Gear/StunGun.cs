@@ -9,8 +9,6 @@ using UnityEngine.UIElements;
 /// </summary>
 public class StunGun : ItemBehaviour
 {
-    private PlayerInformation playerInfo;
-
     public Camera viewCam;
     public InputActionReference fireAction;
     public GameObject stunRay;
@@ -27,7 +25,6 @@ public class StunGun : ItemBehaviour
 
     void Start()
     {
-        playerInfo = PlayerInformation.instance;
         shotTime = cooldown;
         // not consumable
     }

@@ -5,9 +5,6 @@ using UnityEngine.InputSystem;
 
 public class Gun : ItemBehaviour
 {
-    private PlayerInformation playerInfo;
-    private PlayerController playerControl;
-
     public Camera viewCam;
     public InputActionReference fireAction;
     public GameObject bullet;
@@ -25,8 +22,6 @@ public class Gun : ItemBehaviour
     // Start is called before the first frame update
     void Start()
     {
-        playerInfo = PlayerInformation.instance;
-        playerControl = PlayerController.instance;
         shotTime = cooldown;
     }
 
