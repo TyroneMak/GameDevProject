@@ -6,17 +6,32 @@ using UnityEngine.InputSystem;
 /// Controls: Right Mouse click = pick up / drop (E also works), Left Mouse = throw,
 /// hold Right Mouse on something too heavy to pick up = push/pull it.
 /// Walking into a Pushable also shoves it.
+/// The button only works when you are within Pickup Range of the object, and a picked-up object
+/// stays at the same distance from you as when you picked it up.
 /// </summary>
 [DefaultExecutionOrder(-10)] // before the controller moves, so the step-offset tweak applies this frame
 public class ObjectInteractor : MonoBehaviour
 {
     [Header("Reach")]
     public Camera playerCamera;
+    [Tooltip("How far the aim ray looks for objects (other scripts use this too). " +
+             "The pick-up button also needs you to be within Pickup Range.")]
     public float reach = 3f;
     public LayerMask interactMask = ~0;
 
+    [Header("Pick-up distance")]
+    [Tooltip("You have to be at least this close to an object (from the middle of your body to the spot you aim at) " +
+             "for the button to pick it up, collect it, use it or start pushing/pulling it.")]
+    public float pickupRange = 1f;
+    [Tooltip("On: a picked-up object stays at the same distance from you as when you picked it up. " +
+             "Off: it moves to Hold Distance in front of you.")]
+    public bool keepPickupDistance = true;
+    [Tooltip("A held object never comes closer to your eyes than this, so it can't fill the whole screen.")]
+    public float minHoldDistance = 0.4f;
+
     [Header("Grab / Throw")]
     public float maxGrabMass = 10f;
+    [Tooltip("Where a held object sits when Keep Pickup Distance is off.")]
     public float holdDistance = 1.8f;
     public float holdStiffness = 15f;
     public float throwSpeed = 14f;
@@ -40,6 +55,7 @@ public class ObjectInteractor : MonoBehaviour
     /// <summary>The object currently being pushed/pulled with right mouse (null if none).</summary>
     public Rigidbody DraggedBody => _dragged;
     bool _heldHadGravity;
+    float _heldDistance; // how far in front of your eyes the held object is kept
     Rigidbody _dragged;
     Vector3 _dragOffset;
     Collider[] _playerColliders;
@@ -66,6 +82,7 @@ public class ObjectInteractor : MonoBehaviour
     void Update()
     {
         UpdateStepOffset();
+        if (PauseMenu.IsPaused) return;
 
         var kb = Keyboard.current;
         var mouse = Mouse.current;
@@ -97,9 +114,12 @@ public class ObjectInteractor : MonoBehaviour
     {
         if (_held != null)
         {
-            Vector3 target = playerCamera.transform.position + playerCamera.transform.forward * holdDistance;
+            Vector3 target = playerCamera.transform.position + playerCamera.transform.forward * _heldDistance;
             Vector3 toTarget = target - _held.position;
-            _held.linearVelocity = toTarget * holdStiffness; // never drops on its own - only when you let go
+            // Move with the player (so it doesn't fall behind when you walk or sprint) plus a pull that closes any gap.
+            // Never drops on its own - only when you let go.
+            Vector3 follow = _cc != null ? _cc.velocity : Vector3.zero;
+            _held.linearVelocity = follow + toTarget * holdStiffness;
             _held.angularVelocity = Vector3.zero;
         }
 
@@ -118,7 +138,7 @@ public class ObjectInteractor : MonoBehaviour
 
     bool TryGrab()
     {
-        if (!Raycast(out var hit)) return false;
+        if (!LookTarget(out var hit, out bool inRange) || !inRange) return false;
         // Items go straight into the inventory.
         var pickup = hit.collider.GetComponentInParent<ItemPickup>();
         if (pickup != null) return pickup.Collect(gameObject);
@@ -131,6 +151,9 @@ public class ObjectInteractor : MonoBehaviour
 
         rb.SendMessage("OnInteractStart", SendMessageOptions.DontRequireReceiver); // e.g. pops it out of a socket
         _held = rb;
+        _heldDistance = keepPickupDistance
+            ? Mathf.Max(minHoldDistance, Vector3.Distance(playerCamera.transform.position, rb.position))
+            : holdDistance;
         _heldHadGravity = rb.useGravity;
         rb.useGravity = false;
         SetIgnorePlayer(rb, true);
@@ -147,7 +170,7 @@ public class ObjectInteractor : MonoBehaviour
 
     void TryStartDrag()
     {
-        if (!Raycast(out var hit)) return;
+        if (!LookTarget(out var hit, out bool inRange) || !inRange) return;
         var p = hit.collider.GetComponentInParent<Pushable>();
         if (p == null) return;
         p.SendMessage("OnInteractStart", SendMessageOptions.DontRequireReceiver); // e.g. pops it out of a socket
@@ -187,10 +210,38 @@ public class ObjectInteractor : MonoBehaviour
 
     void OnDisable() => ClearDragSpeedCap();
 
-    bool Raycast(out RaycastHit hit)
+    /// <summary>The middle of the player's body. Pick-up distance is measured from here.</summary>
+    public Vector3 BodyPoint
     {
+        get
+        {
+            var cc = _cc != null ? _cc : GetComponent<CharacterController>();
+            return cc != null ? transform.TransformPoint(cc.center) : transform.position;
+        }
+    }
+
+    /// <summary>
+    /// What the player is aiming at, and whether it is within Pickup Range (close enough for the button).
+    /// Returns false if the aim ray hits nothing.
+    /// </summary>
+    public bool LookTarget(out RaycastHit hit, out bool inRange)
+    {
+        inRange = false;
         var t = playerCamera.transform;
-        return Physics.Raycast(t.position, t.forward, out hit, reach, interactMask, QueryTriggerInteraction.Ignore);
+        Vector3 body = BodyPoint;
+        // Long enough to reach anything within range of the body, even if the camera sits behind it.
+        float rayLength = Mathf.Max(reach, pickupRange + Vector3.Distance(t.position, body));
+        if (!Physics.Raycast(t.position, t.forward, out hit, rayLength, interactMask, QueryTriggerInteraction.Ignore))
+            return false;
+        inRange = Vector3.Distance(body, hit.point) <= pickupRange;
+        return true;
+    }
+
+    // Shows the pick-up range in the Scene view when the player is selected.
+    void OnDrawGizmosSelected()
+    {
+        Gizmos.color = new Color(0.3f, 0.9f, 1f, 0.6f);
+        Gizmos.DrawWireSphere(BodyPoint, pickupRange);
     }
 
     float IntendedSpeed()

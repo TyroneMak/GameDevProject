@@ -36,6 +36,7 @@ public class InventoryUI : MonoBehaviour
     StarterAssetsInputs _inputs;
     Camera _cam;
     float _reach = 1.5f;
+    ObjectInteractor _interactor;
     PlayerHealth _health;
     OxygenSystem _oxygen;
 
@@ -48,8 +49,8 @@ public class InventoryUI : MonoBehaviour
         _cam = GetComponentInChildren<Camera>();
         _health = GetComponent<PlayerHealth>();
         _oxygen = GetComponent<OxygenSystem>();
-        var oi = GetComponent<ObjectInteractor>();
-        if (oi != null) _reach = oi.reach;
+        _interactor = GetComponent<ObjectInteractor>();
+        if (_interactor != null) _reach = _interactor.reach;
         _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         Build();
         inventory.Changed += Refresh;
@@ -122,6 +123,8 @@ public class InventoryUI : MonoBehaviour
             slot.number = Txt("Number", s, 16, TextAnchor.UpperLeft);
             var nr = slot.number.rectTransform; Stretch(nr, 5);
             slot.number.text = (i + 1).ToString();
+            slot.count = Txt("Count", s, 16, TextAnchor.LowerRight);
+            Stretch(slot.count.rectTransform, 5);
             _slots[i] = slot;
         }
 
@@ -191,6 +194,7 @@ public class InventoryUI : MonoBehaviour
             s.background.color = unlocked ? new Color(0.05f, 0.07f, 0.1f, 0.75f) : new Color(0.02f, 0.02f, 0.03f, 0.6f);
             s.frame.color = equipped ? frameEquipped : frameIdle;
             s.number.color = unlocked ? Color.white : new Color(1, 1, 1, 0.3f);
+            s.count.text = unlocked && item != null && item.maxStack > 0 ? "x" + inventory.CountOf(item.id) : "";
         }
 
         // Collectables list (only visible on the inventory screen).
@@ -228,7 +232,7 @@ public class InventoryUI : MonoBehaviour
     void Update()
     {
         var kb = Keyboard.current;
-        if (kb != null)
+        if (kb != null && !PauseMenu.IsPaused)
         {
             bool blocked = (_health != null && _health.IsDead) || (_oxygen != null && _oxygen.IsDepleted);
             if (kb[toggleKey].wasPressedThisFrame && !blocked) SetOpen(!IsOpen);
@@ -243,17 +247,31 @@ public class InventoryUI : MonoBehaviour
         float a = Mathf.Clamp01((_toastUntil - Time.time) / 0.6f);
         _toast.color = new Color(1f, 1f, 1f, a);
 
-        // "Right-click: pick up ..." when looking at an item.
+        // "Right-click: pick up ..." when looking at something you can pick up,
+        // or "Move closer ..." when it's further away than the interactor's pickup range.
         _hint.text = "";
-        if (!IsOpen && _cam != null)
+        bool holding = _interactor != null && _interactor.HeldBody != null;
+        if (!IsOpen && _cam != null && !holding)
         {
-            var t = _cam.transform;
-            if (Physics.Raycast(t.position, t.forward, out var hit, _reach, ~0, QueryTriggerInteraction.Ignore))
+            RaycastHit hit;
+            bool inRange = true, found;
+            if (_interactor != null) found = _interactor.LookTarget(out hit, out inRange);
+            else
+            {
+                var t = _cam.transform;
+                found = Physics.Raycast(t.position, t.forward, out hit, _reach, ~0, QueryTriggerInteraction.Ignore);
+            }
+            if (found)
             {
                 var p = hit.collider.GetComponentInParent<ItemPickup>();
-                if (p != null && p.item != null) _hint.text = "Right-click: pick up " + p.item.displayName;
                 var f = hit.collider.GetComponentInParent<ShipGearFixture>();
-                if (f != null) _hint.text = f.HintFor(inventory);
+                var g = hit.collider.GetComponentInParent<Grabbable>();
+                if (p != null && p.item != null)
+                    _hint.text = (inRange ? "Right-click: pick up " : "Move closer to pick up ") + p.Label;
+                else if (f != null)
+                    _hint.text = inRange ? f.HintFor(inventory) : "Move closer";
+                else if (g != null && _interactor != null && g.GetComponent<Rigidbody>().mass <= _interactor.maxGrabMass)
+                    _hint.text = inRange ? "Right-click: pick up" : "Move closer to pick up";
             }
         }
     }

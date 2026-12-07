@@ -8,7 +8,7 @@ public class InventorySlotUI : MonoBehaviour, IPointerClickHandler, IBeginDragHa
     public int index;
     public InventoryUI owner;
     public Image frame, background, icon, lockIcon;
-    public Text number;
+    public Text number, count;
 
     public void OnPointerClick(PointerEventData e) => owner.OnSlotClick(index);
     public void OnBeginDrag(PointerEventData e) => owner.OnSlotBeginDrag(index, e);

@@ -23,6 +23,8 @@ public class Inventory : MonoBehaviour
     /// <summary>True while the inventory screen is open (set by InventoryUI).</summary>
     public bool IsOpen { get; set; }
 
+    readonly Dictionary<string, int> _counts = new Dictionary<string, int>();
+
     public event Action Changed;
     public event Action<string> Message;
     /// <summary>Fired when a consumable item is used from the hotbar.</summary>
@@ -64,6 +66,62 @@ public class Inventory : MonoBehaviour
     }
 
     public bool IsUnlocked(int slot) => slot >= 0 && slot < unlockedSlots;
+
+    /// <summary>Hotbar slot holding the item with this id, or -1.</summary>
+    public int SlotOf(string id)
+    {
+        for (int i = 0; i < hotbar.Length; i++) if (hotbar[i] != null && hotbar[i].id == id) return i;
+        return -1;
+    }
+
+    /// <summary>How many of a stacked item (e.g. grenades) you're carrying.</summary>
+    public int CountOf(string id) => id != null && _counts.TryGetValue(id, out int n) ? n : 0;
+
+    /// <summary>
+    /// Pick up some of a stacked item (Max Stack > 0). The first time it takes a free hotbar slot.
+    /// Returns how many were taken: 0 if you're already carrying the maximum or the hotbar has no room.
+    /// </summary>
+    public int AddStack(InventoryItem item, int amount)
+    {
+        if (item == null || amount <= 0) return 0;
+        int have = CountOf(item.id);
+        int max = item.maxStack > 0 ? item.maxStack : int.MaxValue;
+        int take = Mathf.Min(amount, max - have);
+        if (take <= 0) { Notify($"You can't carry more {item.displayName} ({have}/{max})"); return 0; }
+
+        int slot = SlotOf(item.id);
+        if (slot < 0)
+        {
+            if (item.unlocksHotbarSlots > unlockedSlots) unlockedSlots = Mathf.Min(HotbarSize, item.unlocksHotbarSlots);
+            for (int i = 0; i < unlockedSlots && slot < 0; i++) if (hotbar[i] == null) slot = i;
+            if (slot < 0) { Notify("Hotbar is full"); return 0; }
+            hotbar[slot] = item;
+        }
+        _counts[item.id] = have + take;
+        Notify($"Picked up {item.displayName} x{take}  ({have + take}/{max}). Press {slot + 1} to equip.");
+        return take;
+    }
+
+    /// <summary>Use up one of a stacked item. Returns false if you have none.</summary>
+    public bool UseOne(string id, bool removeWhenEmpty = true)
+    {
+        int have = CountOf(id);
+        if (have <= 0) return false;
+        _counts[id] = have - 1;
+        if (have - 1 == 0 && removeWhenEmpty) RemoveFromHotbar(id);
+        else Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>Take an item out of the hotbar (unequipping it if it was in your hand).</summary>
+    public void RemoveFromHotbar(string id)
+    {
+        int slot = SlotOf(id);
+        if (slot < 0) return;
+        hotbar[slot] = null;
+        if (EquippedSlot == slot) EquippedSlot = -1;
+        Changed?.Invoke();
+    }
 
     public bool Add(InventoryItem item)
     {
@@ -137,7 +195,7 @@ public class Inventory : MonoBehaviour
     void Update()
     {
         var kb = Keyboard.current;
-        if (kb == null) return;
+        if (kb == null || PauseMenu.IsPaused) return;
         for (int i = 0; i < SlotKeys.Length; i++)
             if (kb[SlotKeys[i]].wasPressedThisFrame) ToggleEquip(i);
     }

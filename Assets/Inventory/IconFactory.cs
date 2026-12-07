@@ -22,6 +22,7 @@ public static class IconFactory
                         : style == "Blaster" ? Blaster(x + 0.5f, y + 0.5f)
                         : style == "Torch" ? Torch(x + 0.5f, y + 0.5f)
                         : style == "OxygenTank" ? OxygenTank(x + 0.5f, y + 0.5f)
+                        : style == "Grenade" ? Grenade(x + 0.5f, y + 0.5f)
                         : LockShape(x + 0.5f, y + 0.5f);
                 Color c = color;
                 // Simple shading: lighter towards the top.
@@ -85,6 +86,20 @@ public static class IconFactory
         float valve = Box(x, y, 28, 56, 36, 62);
         float band = 1f - Box(x, y, 20, 24, 44, 28) * 0.6f; // darker stripe
         return Mathf.Max(Mathf.Max(body * band, dome), valve);
+    }
+
+    static float Grenade(float x, float y)
+    {
+        // Egg-shaped body with grooves, fuse cap, spoon lever down the right side and the pin ring on the left.
+        float ex = (x - 29f) / 15f, ey = (y - 26f) / 19f;
+        float body = Mathf.Clamp01((1f - Mathf.Sqrt(ex * ex + ey * ey)) * 15f + 0.5f);
+        bool groove = Mathf.Abs(y - 26f) < 1f || Mathf.Abs(x - 29f) < 1f;
+        body *= groove ? 0.45f : 1f;
+        float cap = Box(x, y, 23, 43, 35, 51);
+        float lever = Mathf.Max(Box(x, y, 33, 48, 48, 52), Box(x, y, 45, 22, 49, 52));
+        float rx = x - 16f, ry = y - 51f;
+        float ring = Mathf.Clamp01(1.6f - Mathf.Abs(Mathf.Sqrt(rx * rx + ry * ry) - 6f));
+        return Mathf.Max(Mathf.Max(body, cap), Mathf.Max(lever, ring));
     }
 
     static float LockShape(float x, float y)

@@ -76,7 +76,7 @@ public class Blaster : MonoBehaviour
         _recoil = Mathf.MoveTowards(_recoil, 0f, Time.deltaTime * 6f);
         _view.localPosition = viewOffset + new Vector3(0f, 0.01f, -0.06f) * _recoil;
 
-        if (!show || _inv.IsOpen) return;
+        if (!show || _inv.IsOpen || PauseMenu.IsPaused) return;
         if (_interactor != null && _interactor.HeldBody != null) return; // left click throws instead
         var mouse = Mouse.current;
         if (mouse != null && mouse.leftButton.wasPressedThisFrame && Time.time >= _next) Fire();

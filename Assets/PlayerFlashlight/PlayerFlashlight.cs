@@ -226,7 +226,7 @@ public class PlayerFlashlight : MonoBehaviour
         }
 
         var kb = Keyboard.current;
-        if (kb != null && kb[toggleKey].wasPressedThisFrame)
+        if (kb != null && !PauseMenu.IsPaused && kb[toggleKey].wasPressedThisFrame)
         {
             if (holding) Toggle();
             else if (_inv != null) _inv.EquipById(inventoryItemId); // F takes the torch out if it's put away

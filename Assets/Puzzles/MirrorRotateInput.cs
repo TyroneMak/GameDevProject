@@ -25,7 +25,7 @@ public class MirrorRotateInput : MonoBehaviour
     void Update()
     {
         var kb = Keyboard.current;
-        if (kb == null || aimCamera == null) return;
+        if (kb == null || aimCamera == null || PauseMenu.IsPaused) return;
         if (!kb[rotateKey].wasPressedThisFrame) return;
         const int dir = 1;
 
