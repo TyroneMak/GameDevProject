@@ -32,12 +32,16 @@ public class StunGun : ItemBehaviour
     void Update()
     {
         shotTime -= Time.deltaTime;
-        if (fireAction.action.WasPressedThisFrame() && shotTime <= 0 && playerInfo.currentEnergy >= energyPerShot){
+        if (fireAction.action.WasPressedThisFrame() && shotTime <= 0){
             Shoot();
         }
     }
 
     void Shoot(){
+        if (!playerInfo.EnergyChange(-energyPerShot)){
+            return;
+        }
+
         Ray ray = viewCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         Vector3 hitPoint = ray.origin + ray.direction * range;
         if (Physics.Raycast(ray, out RaycastHit hit, range, ~0, QueryTriggerInteraction.Ignore)){
@@ -71,7 +75,6 @@ public class StunGun : ItemBehaviour
 
         GameObject instantiatedRay = Instantiate(stunRay, firePoint, Finalrotation);
         instantiatedRay.GetComponent<StunRay>().hitPoint = hitPoint;
-        playerInfo.EnergyChange(-energyPerShot);
         shotTime = cooldown; // Reset cooldown
     }
 

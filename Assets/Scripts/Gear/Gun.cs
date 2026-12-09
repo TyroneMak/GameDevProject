@@ -29,18 +29,21 @@ public class Gun : ItemBehaviour
     void Update()
     {
         shotTime -= Time.deltaTime;
-        if (fireAction.action.WasPressedThisFrame() && shotTime <= 0 && playerInfo.currentEnergy >= energyPerShot){
+        if (fireAction.action.WasPressedThisFrame() && shotTime <= 0){
             Shoot();
         }
     }
 
     void Shoot(){
+        if (!playerInfo.EnergyChange(-energyPerShot)){
+            return;
+        }
+
         Vector3 firePoint = viewCam.transform.position + (viewCam.transform.forward * 0.55f) - (viewCam.transform.up * 0.1f);
         Quaternion playerYRotation = Quaternion.Euler(0, playerControl.transform.eulerAngles.y, 0);
         Quaternion cameraXRotation = Quaternion.Euler(viewCam.transform.localEulerAngles.x + 90, 0, 0);
         Quaternion Finalrotation = bullet.transform.rotation * playerYRotation * cameraXRotation;
         Instantiate(bullet, firePoint, Finalrotation);
-        playerInfo.EnergyChange(-energyPerShot);
         shotTime = cooldown;
     }
 

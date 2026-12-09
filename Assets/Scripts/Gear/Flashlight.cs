@@ -27,28 +27,32 @@ public class Flashlight : MonoBehaviour
     void Update()
     {
         if (fireAction.action.WasPressedThisFrame()){
-            if (!active){
-                flashlight.enabled = true;
-                active = true;
-                lastTick = Time.time;
+            if (active){
+                SetLight(false);
             }
             else{
-                flashlight.enabled = false;
-                active = false;
+                SetLight(true);
             }
         }
 
-        if (active){
-            if (playerInfo.currentEnergy >= energyPerTick){
-                if (Time.time - lastTick > lightTick){
-                    playerInfo.EnergyChange(-energyPerTick);
-                    lastTick = Time.time;
-                }
-            }
-            else{
-                flashlight.enabled = false;
-                active = false;
-            }
+        if (!active){ 
+            return;
+        }
+
+        lastTick -= Time.deltaTime;
+        if (lastTick <= 0 && playerInfo.EnergyChange(-energyPerTick)){
+            lastTick = lightTick;
+        }
+        else{
+            SetLight(false);
+        }
+    }
+
+    private void SetLight(bool activate){
+        flashlight.enabled = activate;
+        active = activate;
+        if (activate){
+            lastTick = lightTick;
         }
     }
 }

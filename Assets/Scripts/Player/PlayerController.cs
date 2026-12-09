@@ -113,41 +113,53 @@ public class PlayerController : MonoBehaviour
     }
 
     public void Sprint(){
-        if (playerSprint.action.IsPressed() && playerinfo.currentStamina >= staminaSprint){
-            moveSpeed = sprintSpeed;
-            if (Math.Abs(theRB.velocity.x) > absMin || Math.Abs(theRB.velocity.z) > absMin){
-                usedStamina = true;
-                if (Time.time - lastSprint > sprintTickRate){
-                    playerinfo.StaminaChange(-staminaSprint);
-                    lastSprint = Time.time;
-                }
-            }
-            else if(!(Math.Abs(theRB.velocity.x) > absMin || Math.Abs(theRB.velocity.z) > absMin)){
+        if (!playerSprint.action.IsPressed()){
+            if (moveSpeed == sprintSpeed){
+                moveSpeed = walkSpeed;
                 usedStamina = false;
             }
+            return;
         }
-        else if(moveSpeed != walkSpeed){
-            moveSpeed = walkSpeed;
+
+        bool sprinting = Math.Abs(theRB.velocity.x) > absMin || Math.Abs(theRB.velocity.z) > absMin;
+
+        lastSprint -= Time.deltaTime;
+        if (lastSprint <= 0){
+            if (playerinfo.StaminaChange(-staminaSprint)){
+                lastSprint = sprintTickRate;
+                usedStamina = true;
+            }
+            else{
+                moveSpeed = walkSpeed;
+                usedStamina = false;
+                return;
+            }
+        }
+
+        if (sprinting){
+            moveSpeed = sprintSpeed;
+            usedStamina = true;
+        } 
+        else{
             usedStamina = false;
         }
     }
 
     public void Jump(){
-        if (jumpPressed && playerinfo.currentStamina >= staminaJump){
-            if (isGrounded){
+        if (isGrounded){
+            if (jumpPressed && playerinfo.StaminaChange(-staminaJump)){
                 Vector3 tempJump = theRB.velocity;
                 tempJump.y = jumpVelocity;
                 theRB.velocity = tempJump;
                 isGrounded = false;
-                playerinfo.StaminaChange(-staminaJump);
                 playerinfo.OxygenChange(-oxygenJump);
+                jumpPressed = false;
             }
-            jumpPressed = false;
+            else if (Math.Abs(theRB.velocity.y) > absMin){
+                isGrounded = false;
+            }
         }
-        else if (Math.Abs(theRB.velocity.y) > absMin){
-            isGrounded = false;
-        }
-        else if (Math.Abs(theRB.velocity.y) <= absMin){
+        else if (Math.Abs(theRB.velocity.y) < absMin){
             isGrounded = true;
             usedStamina = false;
         }

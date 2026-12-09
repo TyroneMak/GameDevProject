@@ -7,7 +7,7 @@ public class Bullet : MonoBehaviour
     private PlayerController playerControl;
 
     public float damageAmount = 5f;
-    public float bulletSpeed = 5f;
+    public float bulletSpeed = 25f;
     public Rigidbody bulletRB;
     private float range;
     private Vector3 initialPosition;

@@ -41,7 +41,6 @@ public class Booster : ItemBehaviour
         Equip();
         if (!Equipable){
             CanBoost();
-            lastBoost -= Time.deltaTime;
         }
     }
 
@@ -54,24 +53,26 @@ public class Booster : ItemBehaviour
 
     private void CanBoost(){
         if (boostButton.action.IsPressed()){
-            if (!boosting && playerInfo.currentEnergy >= energyNeeded && !playerControl.isGrounded && playerControl.theRB.velocity.y < 0.5f){
-                boosting = true;
-            }
-            if (boosting && (lastBoost <= 0)){
-                playerInfo.EnergyChange(-energyNeeded);
-                lastBoost = energyTick;
-            }
-        }
-        else{
             if (!boosting){
-                return;
+                if (!playerControl.isGrounded && playerControl.theRB.velocity.y < 0.5f){
+                    boosting = true;
+                    lastBoost = energyTick;
+                }
             }
             else{
-                Vector3 temp = playerControl.theRB.velocity;
-                temp.y = -0.02f;
-                playerControl.theRB.velocity = temp;
-                boosting = false;
+                lastBoost -= Time.deltaTime;
+                if (lastBoost <= 0){
+                    if (playerInfo.EnergyChange(-energyNeeded)){
+                        lastBoost = energyTick;
+                    }
+                    else{
+                        StopBoosting();
+                    }
+                }
             }
+        }
+        else if (boosting){
+            StopBoosting();
         }
     }
 
@@ -102,6 +103,13 @@ public class Booster : ItemBehaviour
             playerControl.theRB.useGravity = true;
             jetVelocity = 0;
         }
+    }
+
+    private void StopBoosting(){
+        Vector3 temp = playerControl.theRB.velocity;
+        temp.y = -0.02f;
+        playerControl.theRB.velocity = temp;
+        boosting = false;
     }
 
     public override void RemoveFromInv(){

@@ -6,6 +6,7 @@ using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
+using Unity.Mathematics;
 
 public class PlayerInformation : MonoBehaviour
 {
@@ -15,9 +16,10 @@ public class PlayerInformation : MonoBehaviour
     public float currentOxygen, currentEnergy, currentHealth, currentStamina;
     public float maxUniversal = 100f;
 
-    public float staminaDelay = 0.75f, regenDelay = 0.75f, chargeDelay = 1f, oxygenDelay = 2.5f;
-    private float lastStamina, lastRegen, lastO2;
-    private bool takenDamage;
+    public float chargeDelay = 1f, oxygenDelay = 2.5f;
+    private float staminaDelay, regenDelay, lastO2;
+    public float highStaminaDelay = 1f, lowStaminaDelay = 0.25f;
+    public float highRegenDelay = 2.5f, lowRegenDelay = 0.5f;
     private float absMin;
 
     private float newVel, oldVel;
@@ -38,16 +40,14 @@ public class PlayerInformation : MonoBehaviour
         currentOxygen = maxUniversal;
         currentHealth = maxUniversal;
         currentStamina = maxUniversal;
-        lastStamina = 0f;
-        lastRegen = 0f;
-        lastO2 = Time.time;
+        staminaDelay = highStaminaDelay;
+        lastO2 = oxygenDelay;
         playerControl = PlayerController.instance;
         absMin = 0.01f;
         newVel = 0f;
         oldVel = 0f;
         Vector3 gravacceleration = Physics.gravity;
         safeFall *= -gravacceleration.y;
-        takenDamage = false;
     }
 
     // Update is called once per frame
@@ -77,8 +77,7 @@ public class PlayerInformation : MonoBehaviour
     public void HealthChange(float change){
         currentHealth += change;
         if (change < 0){
-            takenDamage = true;
-            lastRegen = Time.time;
+            regenDelay = highRegenDelay;
         }
 
         if (currentHealth > maxUniversal){
@@ -106,7 +105,11 @@ public class PlayerInformation : MonoBehaviour
         oxygenTxt.text = currentOxygen.ToString("F0");
     }
 
-    public void StaminaChange(float change){
+    public bool StaminaChange(float change){
+        if (change < 0 && -change > currentStamina){
+            return false;
+        }
+
         currentStamina += change;
 
         if (currentStamina > maxUniversal){
@@ -117,65 +120,66 @@ public class PlayerInformation : MonoBehaviour
         }
 
         staminaTxt.text = currentStamina.ToString("F0");
+        return true;
     }
 
-    public void EnergyChange(float change){
-        if (inZone && change < 0){
-            return;
+    public bool EnergyChange(float change){
+        if (change < 0){
+            if (inZone){
+                return true;
+            }
+            if (-change > currentEnergy){
+                return false;
+            }
         }
 
         currentEnergy += change;
 
         if (currentEnergy > maxUniversal){
-            currentEnergy = 100;
+            currentEnergy = maxUniversal;
         }
         else if (currentEnergy < 0){
             currentEnergy = 0;
         }
 
         electricityTxt.text = currentEnergy.ToString("F0");
+        return true;
     }
 
     private void StaminaRegen(){
-        if (!playerControl.usedStamina){
-            if (lastStamina == 0f){
-               lastStamina = Time.time; 
-            }
-            if (Time.time - lastStamina > staminaDelay){
-                StaminaChange(+1);
-                lastStamina = Time.time;
-                staminaDelay = 0.1f;
-            }
+        if (currentStamina >= maxUniversal){
+            return;    
         }
-        else if(playerControl.usedStamina){
-            staminaDelay = 1f;
-            lastStamina = 0f;
+
+        if (playerControl.usedStamina){
+            staminaDelay = highStaminaDelay;
+            return;
+        }
+
+        staminaDelay -= Time.deltaTime;
+        if (staminaDelay <= 0){
+            StaminaChange(+1);
+            staminaDelay = lowStaminaDelay;
         }
     }
 
     private void HealthRegen(){
-        if (!takenDamage){
-            if (lastRegen == 0f){
-               lastRegen = Time.time; 
-            }
-            if (Time.time - lastRegen > regenDelay){
-                HealthChange(+1);
-                lastRegen = Time.time;
-                regenDelay = 0.25f;
-            }
+        if (currentHealth >= maxUniversal){
+            return;
         }
-        else if (takenDamage){
-            regenDelay = 1f;
-            if (Time.time - lastRegen > regenDelay){
-                takenDamage = false;
-            }
+
+        regenDelay -= Time.deltaTime;
+        if (regenDelay <= 0){
+            HealthChange(+1);
+            regenDelay = lowRegenDelay;
         }
     }
 
     private void OxygenDecrease(){
-        if (Time.time - lastO2 > oxygenDelay){
+        lastO2 -= Time.deltaTime;
+        if (lastO2 <= 0){
             OxygenChange(-1);
-            lastO2 = Time.time;
+            lastO2 = oxygenDelay;
         }
     }
 

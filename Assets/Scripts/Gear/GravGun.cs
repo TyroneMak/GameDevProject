@@ -29,14 +29,14 @@ public class GravGun : ItemBehaviour
     void Update()
     {
         held -= Time.deltaTime;
-        if (playerControl.holding && playerInfo.currentEnergy >= energyUse && held <= 0){
-            playerInfo.EnergyChange(-energyUse);
-            held = energyTick;
+        if (playerControl.holding && held <= 0){
+            if (playerInfo.EnergyChange(-energyUse)){
+                held = energyTick;
+            }
+            else{
+                Maximizer(false);
+            }
         }
-        else if (playerControl.holding && playerInfo.currentEnergy < energyUse){
-            Maximizer(false);
-        }
-
     }
 
     public override void SetActive(bool active){
