@@ -22,7 +22,7 @@ public class GravGun : ItemBehaviour
     // Start is called before the first frame update
     void Start()
     {
-        held = energyTick;
+        held = 0f;
     }
 
     // Update is called once per frame

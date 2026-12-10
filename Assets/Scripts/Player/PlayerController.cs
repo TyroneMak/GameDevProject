@@ -58,6 +58,7 @@ public class PlayerController : MonoBehaviour
         maxMass *= theRB.mass; 
         playerinfo = PlayerInformation.instance;
         holding = false;
+        theRB.maxDepenetrationVelocity = 2f;
     }
 
     // Update is called once per frame
@@ -114,9 +115,10 @@ public class PlayerController : MonoBehaviour
 
     public void Sprint(){
         if (!playerSprint.action.IsPressed()){
-            if (moveSpeed == sprintSpeed){
+            if (moveSpeed != walkSpeed){
                 moveSpeed = walkSpeed;
                 usedStamina = false;
+                lastSprint = 0f;
             }
             return;
         }
@@ -125,7 +127,7 @@ public class PlayerController : MonoBehaviour
 
         lastSprint -= Time.deltaTime;
         if (lastSprint <= 0){
-            if (playerinfo.StaminaChange(-staminaSprint)){
+            if (sprinting && playerinfo.StaminaChange(-staminaSprint)){
                 lastSprint = sprintTickRate;
                 usedStamina = true;
             }
@@ -138,7 +140,6 @@ public class PlayerController : MonoBehaviour
 
         if (sprinting){
             moveSpeed = sprintSpeed;
-            usedStamina = true;
         } 
         else{
             usedStamina = false;
@@ -153,7 +154,6 @@ public class PlayerController : MonoBehaviour
                 theRB.velocity = tempJump;
                 isGrounded = false;
                 playerinfo.OxygenChange(-oxygenJump);
-                jumpPressed = false;
             }
             else if (Math.Abs(theRB.velocity.y) > absMin){
                 isGrounded = false;
@@ -163,6 +163,7 @@ public class PlayerController : MonoBehaviour
             isGrounded = true;
             usedStamina = false;
         }
+        jumpPressed = false;
     }
 
     private void Interact(){

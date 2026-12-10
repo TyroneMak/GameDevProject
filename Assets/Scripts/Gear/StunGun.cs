@@ -25,7 +25,7 @@ public class StunGun : ItemBehaviour
 
     void Start()
     {
-        shotTime = cooldown;
+        shotTime = 0f;
         // not consumable
     }
 

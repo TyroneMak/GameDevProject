@@ -20,10 +20,8 @@ public class PlayerInformation : MonoBehaviour
     private float staminaDelay, regenDelay, lastO2;
     public float highStaminaDelay = 1f, lowStaminaDelay = 0.25f;
     public float highRegenDelay = 2.5f, lowRegenDelay = 0.5f;
-    private float absMin;
 
-    private float newVel, oldVel;
-    public float safeFall = 1f; // seconds the player is safe to fall
+    public float safeFall = 0.5f; // seconds the player is safe to fall
 
     public bool inZone = false;
 
@@ -43,11 +41,9 @@ public class PlayerInformation : MonoBehaviour
         staminaDelay = highStaminaDelay;
         lastO2 = oxygenDelay;
         playerControl = PlayerController.instance;
-        absMin = 0.01f;
-        newVel = 0f;
-        oldVel = 0f;
         Vector3 gravacceleration = Physics.gravity;
         safeFall *= -gravacceleration.y;
+       //Debug.Log(safeFall);
     }
 
     // Update is called once per frame
@@ -63,15 +59,7 @@ public class PlayerInformation : MonoBehaviour
     // fixed rate
     void FixedUpdate()
     {
-        if (playerControl.theRB.useGravity){
-            newVel = playerControl.theRB.velocity.y;
-            //Debug.Log($"New Vel: {newVel}, Old Vel: {oldVel}, Grounded: {playerControl.isGrounded}");
-            if (oldVel < -safeFall && Math.Abs(newVel) < absMin && playerControl.isGrounded){
-                //Debug.Log($"New Vel: {newVel}, Old Vel: {oldVel}, Grounded: {playerControl.isGrounded}");
-                FallDamage();
-            }
-            oldVel = playerControl.theRB.velocity.y;
-        }
+        
     }
 
     public void HealthChange(float change){
@@ -184,7 +172,27 @@ public class PlayerInformation : MonoBehaviour
     }
 
     // fall damage calculation
-    private void FallDamage(){
-        HealthChange(Mathf.Floor((oldVel-safeFall)*25f)/10f);
+    void OnCollisionEnter(Collision col){
+        bool floor = false;
+        
+        foreach (var c in col.contacts){
+            if (c.normal.y > 0.5f) { 
+                floor = true; 
+                break; 
+            }
+        }
+
+        if (!floor) {
+            return;
+        }
+
+        float impact = Mathf.Abs(col.relativeVelocity.y);
+        if (impact > safeFall){
+            //Debug.Log(impact);
+            //Debug.Log(impact*2.5f);
+            //Debug.Log((impact*2.5f)-safeFall);
+            //Debug.Log(-Mathf.Floor(((impact*2.5f)-safeFall) * 25f) / 10f);
+            HealthChange(-Mathf.Floor(((impact*2.5f)-safeFall) * 25f) / 10f);
+        }
     }
 }

@@ -21,6 +21,7 @@ public class Flashlight : MonoBehaviour
         playerInfo = PlayerInformation.instance;
         active = false;
         flashlight.enabled = false;
+        lastTick = 0f;
     }
 
     // Update is called once per frame
@@ -40,11 +41,13 @@ public class Flashlight : MonoBehaviour
         }
 
         lastTick -= Time.deltaTime;
-        if (lastTick <= 0 && playerInfo.EnergyChange(-energyPerTick)){
-            lastTick = lightTick;
-        }
-        else{
-            SetLight(false);
+        if (lastTick <= 0){
+            if (playerInfo.EnergyChange(-energyPerTick)){
+                lastTick = lightTick;
+            }
+            else{
+               SetLight(false); 
+            }
         }
     }
 

@@ -15,7 +15,7 @@ public class Booster : ItemBehaviour
     public InputActionReference boostButton;
     public InputActionReference actionButton;
 
-    public float energyNeeded = 1f;
+    public float energyNeeded = 1f, startingBoost = 2f;
     public float jetAcceleration = 2.5f;
     private float jetVelocity;
     public float energyTick = 0.1f;
@@ -32,7 +32,7 @@ public class Booster : ItemBehaviour
     void Start()
     {
         boosting = false;
-        lastBoost = energyTick;
+        lastBoost = 0f;
         jetVelocity = 0f;
     }
 
@@ -52,27 +52,29 @@ public class Booster : ItemBehaviour
     }
 
     private void CanBoost(){
-        if (boostButton.action.IsPressed()){
-            if (!boosting){
-                if (!playerControl.isGrounded && playerControl.theRB.velocity.y < 0.5f){
-                    boosting = true;
-                    lastBoost = energyTick;
-                }
+        if (!boostButton.action.IsPressed()){
+            if (boosting) {
+                StopBoosting();
+            }
+            return;
+        }
+
+        if (!boosting){
+            if (!playerControl.isGrounded && playerControl.theRB.velocity.y < 0.5f && playerInfo.EnergyChange(-startingBoost)){
+                boosting = true;
+                lastBoost = energyTick;
+            }
+            return;
+        }
+
+        lastBoost -= Time.deltaTime;
+        if (lastBoost <= 0f){
+            if (playerInfo.EnergyChange(-energyNeeded)){
+                lastBoost = energyTick;
             }
             else{
-                lastBoost -= Time.deltaTime;
-                if (lastBoost <= 0){
-                    if (playerInfo.EnergyChange(-energyNeeded)){
-                        lastBoost = energyTick;
-                    }
-                    else{
-                        StopBoosting();
-                    }
-                }
+                StopBoosting();
             }
-        }
-        else if (boosting){
-            StopBoosting();
         }
     }
 
@@ -106,9 +108,12 @@ public class Booster : ItemBehaviour
     }
 
     private void StopBoosting(){
-        Vector3 temp = playerControl.theRB.velocity;
-        temp.y = -0.02f;
-        playerControl.theRB.velocity = temp;
+        lastBoost = 0f;
+        if (boosting){
+            Vector3 temp = playerControl.theRB.velocity;
+            temp.y = -0.02f;
+            playerControl.theRB.velocity = temp;
+        }
         boosting = false;
     }
 
