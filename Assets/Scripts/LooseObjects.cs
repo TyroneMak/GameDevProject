@@ -10,7 +10,7 @@ public class LooseObjects : MonoBehaviour
     void Start()
     {
         RB = GetComponent<Rigidbody>();
-        RB.maxDepenetrationVelocity = 2f;
+        RB.maxDepenetrationVelocity = 1f;
         RB.solverIterations = 20;
         RB.solverVelocityIterations = 10;
     }

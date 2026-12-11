@@ -30,6 +30,8 @@ public class PlayerController : MonoBehaviour
     public float swayMultiplier = 1.5f, throwMultiplier = 5f;
     private GameObject heldObject;
     private Quaternion pickedRotation;
+    private float pushResistance;
+    private float pushMultiplier;
 
     private bool jumpPressed;
     public bool isGrounded, usedStamina;
@@ -59,6 +61,8 @@ public class PlayerController : MonoBehaviour
         playerinfo = PlayerInformation.instance;
         holding = false;
         theRB.maxDepenetrationVelocity = 2f;
+        pushResistance = maxMass/100f;
+        pushMultiplier = 1f;
     }
 
     // Update is called once per frame
@@ -104,7 +108,8 @@ public class PlayerController : MonoBehaviour
     {
         //player movement
         Vector2 move = playerMove.action.ReadValue<Vector2>();
-        Vector3 direction = (transform.forward * move.y + transform.right * move.x) * moveSpeed;
+        Vector3 direction = moveSpeed * pushMultiplier * (transform.forward * move.y + transform.right * move.x);
+        pushMultiplier = 1f;
         Vector3 tempMove = theRB.velocity; 
         tempMove.x = direction.x;
         tempMove.z = direction.z;
@@ -123,7 +128,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        bool sprinting = Math.Abs(theRB.velocity.x) > absMin || Math.Abs(theRB.velocity.z) > absMin;
+        bool sprinting = Mathf.Abs(theRB.velocity.x) > absMin || Mathf.Abs(theRB.velocity.z) > absMin;
 
         lastSprint -= Time.deltaTime;
         if (lastSprint <= 0){
@@ -155,11 +160,11 @@ public class PlayerController : MonoBehaviour
                 isGrounded = false;
                 playerinfo.OxygenChange(-oxygenJump);
             }
-            else if (Math.Abs(theRB.velocity.y) > absMin){
+            else if (Mathf.Abs(theRB.velocity.y) > absMin){
                 isGrounded = false;
             }
         }
-        else if (Math.Abs(theRB.velocity.y) < absMin){
+        else if (Mathf.Abs(theRB.velocity.y) < absMin){
             isGrounded = true;
             usedStamina = false;
         }
@@ -228,6 +233,22 @@ public class PlayerController : MonoBehaviour
             Vector3 v = theRB.velocity;   
             v.y = -terminalVelocity;
             theRB.velocity = v;
+        }
+    }
+
+    void OnCollisionStay(Collision col){
+        Rigidbody other = col.rigidbody;
+
+        if (other == null || other.isKinematic || !other.CompareTag("LooseObject")){
+            return;
+        }
+
+        foreach (var c in col.contacts) {
+            if (Mathf.Abs(c.normal.y) <= 0.5f) {
+                float factor = 1f / (1f + other.mass * pushResistance);
+                pushMultiplier = Mathf.Min(pushMultiplier, factor);
+                return;
+            }
         }
     }
 }
