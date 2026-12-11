@@ -109,7 +109,7 @@ public class PlayerController : MonoBehaviour
         //player movement
         Vector2 move = playerMove.action.ReadValue<Vector2>();
         Vector3 direction = moveSpeed * pushMultiplier * (transform.forward * move.y + transform.right * move.x);
-        pushMultiplier = 1f;
+        //pushMultiplier = 1f;
         Vector3 tempMove = theRB.velocity; 
         tempMove.x = direction.x;
         tempMove.z = direction.z;
@@ -236,7 +236,24 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    void OnCollisionStay(Collision col){
+    /*void OnCollisionStay(Collision col){
+        Rigidbody other = Object(col);
+
+        if (other == null){
+            return;
+        }
+
+        foreach (var c in col.contacts) {
+            if (Mathf.Abs(c.normal.y) <= 0.5f) {
+                float factor = 1f / (1f + other.mass * pushResistance);
+                pushMultiplier = Mathf.Min(pushMultiplier, factor);
+                return;
+            }
+        }
+    }*/
+
+    void OnCollisionEnter(Collision col)
+    {
         Rigidbody other = col.rigidbody;
 
         if (other == null || other.isKinematic || !other.CompareTag("LooseObject")){
@@ -250,5 +267,10 @@ public class PlayerController : MonoBehaviour
                 return;
             }
         }
+    }
+
+    void OnCollisionExit(Collision collision)
+    {
+        pushMultiplier = 1f;
     }
 }
