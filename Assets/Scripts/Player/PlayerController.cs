@@ -30,8 +30,7 @@ public class PlayerController : MonoBehaviour
     public float swayMultiplier = 1.5f, throwMultiplier = 5f;
     private GameObject heldObject;
     private Quaternion pickedRotation;
-    private float pushResistance;
-    private float pushMultiplier;
+    private float pushResistance, pushMultiplier, pushTimer, pushTimerMax;
 
     private bool jumpPressed;
     public bool isGrounded, usedStamina;
@@ -63,6 +62,8 @@ public class PlayerController : MonoBehaviour
         theRB.maxDepenetrationVelocity = 2f;
         pushResistance = maxMass/100f;
         pushMultiplier = 1f;
+        pushTimerMax = sprintSpeed / 25f;
+        pushTimer = pushTimerMax;
     }
 
     // Update is called once per frame
@@ -90,7 +91,7 @@ public class PlayerController : MonoBehaviour
         // else 
             // player can only push 
         if (holding && playerAction.action.WasPressedThisFrame()){
-            Debug.Log("throw");
+            //Debug.Log("throw");
             ObjectDrop(false);
         }
         else if (playerInteract.action.WasPressedThisFrame()){
@@ -106,29 +107,39 @@ public class PlayerController : MonoBehaviour
     // for physics so isnt tied to framerate (e.g. fallout 4)
     void FixedUpdate()
     {
+        pushTimer -= Time.fixedDeltaTime;
+        if (pushTimer <= 0){
+            pushMultiplier = 1f;
+        }
+
         //player movement
         Vector2 move = playerMove.action.ReadValue<Vector2>();
         Vector3 direction = moveSpeed * pushMultiplier * (transform.forward * move.y + transform.right * move.x);
-        //pushMultiplier = 1f;
         Vector3 tempMove = theRB.velocity; 
         tempMove.x = direction.x;
         tempMove.z = direction.z;
         theRB.velocity = tempMove;
 
         Jump();
+        //isGrounded = false;
     }
 
     public void Sprint(){
         if (!playerSprint.action.IsPressed()){
             if (moveSpeed != walkSpeed){
                 moveSpeed = walkSpeed;
-                usedStamina = false;
                 lastSprint = 0f;
+                usedStamina = false;
             }
+            //usedStamina = false;
             return;
         }
 
         bool sprinting = Mathf.Abs(theRB.velocity.x) > absMin || Mathf.Abs(theRB.velocity.z) > absMin;
+
+        if (sprinting){
+            moveSpeed = sprintSpeed;
+        }
 
         lastSprint -= Time.deltaTime;
         if (lastSprint <= 0){
@@ -137,17 +148,9 @@ public class PlayerController : MonoBehaviour
                 usedStamina = true;
             }
             else{
-                moveSpeed = walkSpeed;
                 usedStamina = false;
                 return;
             }
-        }
-
-        if (sprinting){
-            moveSpeed = sprintSpeed;
-        } 
-        else{
-            usedStamina = false;
         }
     }
 
@@ -252,25 +255,45 @@ public class PlayerController : MonoBehaviour
         }
     }*/
 
-    void OnCollisionEnter(Collision col)
+    void OnCollisionEnter(Collision collision)
     {
-        Rigidbody other = col.rigidbody;
+        //CheckGround(collision);
+        Push(collision);
+    }
 
+    void OnCollisionStay(Collision collision)
+    {
+        //CheckGround(collision);
+        Push(collision);
+    }
+
+    /*void CheckGround(Collision collision)
+    {
+        //if (!collision.collider.CompareTag("Ground")) return;
+        if (theRB.velocity.y > absMin) return;
+
+        for (int i = 0; i < collision.contactCount; i++){
+            if (collision.GetContact(i).normal.y > 0.65){
+                isGrounded = true;
+                return;
+            }
+        }
+    }*/
+
+    void Push(Collision collision)
+    {
+        Rigidbody other = collision.rigidbody;
         if (other == null || other.isKinematic || !other.CompareTag("LooseObject")){
             return;
         }
 
-        foreach (var c in col.contacts) {
-            if (Mathf.Abs(c.normal.y) <= 0.5f) {
+        for (int i = 0; i < collision.contactCount; i++){
+            if (collision.GetContact(i).normal.y <= 0.5f){
                 float factor = 1f / (1f + other.mass * pushResistance);
                 pushMultiplier = Mathf.Min(pushMultiplier, factor);
+                pushTimer = pushTimerMax;
                 return;
             }
         }
-    }
-
-    void OnCollisionExit(Collision collision)
-    {
-        pushMultiplier = 1f;
     }
 }
