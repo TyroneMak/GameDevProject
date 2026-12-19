@@ -42,7 +42,7 @@ public class Bullet : MonoBehaviour
 
         //Debug.Log("Bullet hit: " + other.name);
         if (other.CompareTag("Enemy")){
-            //other.GetComponent<MonsterFunctions>().TakeDamage(damageAmount);
+            other.GetComponent<MonsterFunctions>().TakeDamage(damageAmount);
             Destroy(gameObject);
         }
         else{
