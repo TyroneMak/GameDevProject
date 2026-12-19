@@ -25,8 +25,8 @@ public class OxygenCanister : ItemBehaviour
     void Update()
     {
         if (consumeAction.action.WasPressedThisFrame()){
-            playerInfo.OxygenChange(oxygenGain);
-            playerInfo.gameObject.GetComponent<InventoryNew>().ConsumeItem(this);
+            PlayerInfo.OxygenChange(oxygenGain);
+            PlayerInfo.gameObject.GetComponent<InventoryNew>().ConsumeItem(this);
         }
     }
 }

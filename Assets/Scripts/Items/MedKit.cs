@@ -24,8 +24,8 @@ public class MedKit : ItemBehaviour
     void Update()
     {
         if (consumeAction.action.WasPressedThisFrame()){
-            playerInfo.HealthChange(healthGain);
-            playerInfo.gameObject.GetComponent<InventoryNew>().ConsumeItem(this);
+            PlayerInfo.HealthChange(healthGain);
+            PlayerInfo.gameObject.GetComponent<InventoryNew>().ConsumeItem(this);
         }
     }
 }

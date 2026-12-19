@@ -60,7 +60,7 @@ public class Booster : ItemBehaviour
         }
 
         if (!boosting){
-            if (!playerControl.isGrounded && playerControl.theRB.velocity.y < 0.5f && playerInfo.EnergyChange(-startingBoost)){
+            if (!PlayerControl.isGrounded && PlayerControl.theRB.velocity.y < 0.5f && PlayerInfo.EnergyChange(-startingBoost)){
                 boosting = true;
                 lastBoost = energyTick;
             }
@@ -69,7 +69,7 @@ public class Booster : ItemBehaviour
 
         lastBoost -= Time.deltaTime;
         if (lastBoost <= 0f){
-            if (playerInfo.EnergyChange(-energyNeeded)){
+            if (PlayerInfo.EnergyChange(-energyNeeded)){
                 lastBoost = energyTick;
             }
             else{
@@ -80,29 +80,29 @@ public class Booster : ItemBehaviour
 
     private void Boost(){
         if (boosting){
-            if (playerControl.theRB.useGravity){
-                playerControl.theRB.useGravity = false;
+            if (PlayerControl.theRB.useGravity){
+                PlayerControl.theRB.useGravity = false;
             }
 
             // makes sure player isnt marked as grounded when hitting a ceiling
-            if (playerControl.isGrounded){
-                playerControl.isGrounded = false;
+            if (PlayerControl.isGrounded){
+                PlayerControl.isGrounded = false;
             }
 
-            Vector3 temp = playerControl.theRB.velocity;
+            Vector3 temp = PlayerControl.theRB.velocity;
             if (jetVelocity > maxSpeed){
                 jetVelocity = maxSpeed;
                 temp.y = maxSpeed;
-                playerControl.theRB.velocity = temp;
+                PlayerControl.theRB.velocity = temp;
             }
             else {
                 jetVelocity += jetAcceleration * Time.fixedDeltaTime;
                 temp.y = jetVelocity;
-                playerControl.theRB.velocity = temp;
+                PlayerControl.theRB.velocity = temp;
             }
         }
-        else if (!playerControl.theRB.useGravity){
-            playerControl.theRB.useGravity = true;
+        else if (!PlayerControl.theRB.useGravity){
+            PlayerControl.theRB.useGravity = true;
             jetVelocity = 0;
         }
     }
@@ -110,9 +110,9 @@ public class Booster : ItemBehaviour
     private void StopBoosting(){
         lastBoost = 0f;
         if (boosting){
-            Vector3 temp = playerControl.theRB.velocity;
+            Vector3 temp = PlayerControl.theRB.velocity;
             temp.y = -0.02f;
-            playerControl.theRB.velocity = temp;
+            PlayerControl.theRB.velocity = temp;
         }
         boosting = false;
     }
@@ -127,7 +127,7 @@ public class Booster : ItemBehaviour
 
     public void Equip(){
         if (Equipable && actionButton.action.IsPressed()){
-            playerInfo.gameObject.GetComponent<InventoryNew>().EquipItem(this);
+            PlayerInfo.gameObject.GetComponent<InventoryNew>().EquipItem(this);
             Equipable = false;
         }// can now use and is removed from inventory
     }

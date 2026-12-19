@@ -24,8 +24,8 @@ public class PowerBank : ItemBehaviour
     void Update()
     {
         if (consumeAction.action.WasPressedThisFrame()){
-            playerInfo.EnergyChange(energyGain);
-            playerInfo.gameObject.GetComponent<InventoryNew>().ConsumeItem(this);
+            PlayerInfo.EnergyChange(energyGain);
+            PlayerInfo.gameObject.GetComponent<InventoryNew>().ConsumeItem(this);
         }
     }
 }

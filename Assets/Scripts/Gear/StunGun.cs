@@ -38,7 +38,7 @@ public class StunGun : ItemBehaviour
     }
 
     void Shoot(){
-        if (!playerInfo.EnergyChange(-energyPerShot)){
+        if (!PlayerInfo.EnergyChange(-energyPerShot)){
             return;
         }
 

@@ -35,12 +35,12 @@ public class Gun : ItemBehaviour
     }
 
     void Shoot(){
-        if (!playerInfo.EnergyChange(-energyPerShot)){
+        if (!PlayerInfo.EnergyChange(-energyPerShot)){
             return;
         }
 
         Vector3 firePoint = viewCam.transform.position + (viewCam.transform.forward * 0.55f) - (viewCam.transform.up * 0.1f);
-        Quaternion playerYRotation = Quaternion.Euler(0, playerControl.transform.eulerAngles.y, 0);
+        Quaternion playerYRotation = Quaternion.Euler(0, PlayerControl.transform.eulerAngles.y, 0);
         Quaternion cameraXRotation = Quaternion.Euler(viewCam.transform.localEulerAngles.x + 90, 0, 0);
         Quaternion Finalrotation = bullet.transform.rotation * playerYRotation * cameraXRotation;
         Instantiate(bullet, firePoint, Finalrotation);

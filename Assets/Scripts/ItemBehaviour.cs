@@ -6,8 +6,8 @@ using UnityEngine.InputSystem;
 public abstract class ItemBehaviour : MonoBehaviour
 {
     public ItemData data;
-    protected PlayerInformation playerInfo => PlayerInformation.instance;
-    protected PlayerController playerControl => PlayerController.instance;
+    protected PlayerInformation PlayerInfo => PlayerInformation.instance;
+    protected PlayerController PlayerControl => PlayerController.instance;
     public bool Picked {get; set;}
     public bool Equipable {get; set;}
     
