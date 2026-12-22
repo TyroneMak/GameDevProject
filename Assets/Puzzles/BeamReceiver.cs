@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Lights up while it's being hit by a beam of the required colour.</summary>
 public class BeamReceiver : MonoBehaviour
 {
     public BeamColor required = BeamColor.White;

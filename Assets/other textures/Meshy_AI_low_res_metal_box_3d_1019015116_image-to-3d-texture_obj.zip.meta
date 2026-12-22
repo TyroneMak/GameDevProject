@@ -1,5 +1,7 @@
 fileFormatVersion: 2
 guid: d1ab5e22e77544a12ab5b08bb72b6559
+labels:
+- AIGenerated
 DefaultImporter:
   externalObjects: {}
   userData: 

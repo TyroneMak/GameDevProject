@@ -1,10 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Something that can be dropped/pushed into a matching SnapSocket (mirrors, power cores).
-/// Picking it up or dragging it pulls it back out of the socket.
-/// </summary>
 [RequireComponent(typeof(Rigidbody))]
 public class SnapItem : MonoBehaviour
 {
@@ -15,7 +11,6 @@ public class SnapItem : MonoBehaviour
 
     public SnapSocket Socket { get; internal set; }
     public Rigidbody Body { get; private set; }
-    /// <summary>Height of the pivot above the bottom of the collider (used to sit it on a socket).</summary>
     public float RestHeight { get; private set; }
     internal float releasedAt = -10f;
 

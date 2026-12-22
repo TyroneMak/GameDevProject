@@ -1,12 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// A thrown grenade. It bounces and rolls, blinks faster as the fuse runs down, then explodes.
-/// It goes off straight away if it hits (or rolls up against) a live monster. The blast kills the monster
-/// inside killRadius and hurts it less towards blastRadius. Loose objects are not pushed, so the parkour
-/// push-cubes stay where they are. Spawned by GrenadeThrower.
-/// </summary>
 [RequireComponent(typeof(Rigidbody))]
 public class Grenade : MonoBehaviour
 {
@@ -26,14 +20,19 @@ public class Grenade : MonoBehaviour
     public float proximityRadius = 0.05f;
     [Tooltip("Damage to the player caught in the blast at the centre (0 = grenades can't hurt you).")]
     public float playerDamage;
+    [Tooltip("Gravity on the grenade compared with normal gravity. Below 1 gives a slower, easier to read arc " +
+             "(the aim guide uses the same value). Only used when the Rigidbody's own gravity is off.")]
+    public float gravityScale = 1f;
 
     static readonly Collider[] Near = new Collider[16];
     float _explodeAt;
     bool _done;
     Light _blink;
+    Rigidbody _rb;
 
     void Start()
     {
+        _rb = GetComponent<Rigidbody>();
         _explodeAt = Time.time + fuseSeconds;
         var go = new GameObject("Fuse Blink", typeof(Light));
         go.transform.SetParent(transform, false);
@@ -54,6 +53,8 @@ public class Grenade : MonoBehaviour
     void FixedUpdate()
     {
         if (_done) return;
+        if (_rb != null && !_rb.useGravity && !_rb.isKinematic)
+            _rb.AddForce(Physics.gravity * gravityScale, ForceMode.Acceleration);
         if (Time.time >= _explodeAt || (detonateNearMonster && NearLiveMonster())) Explode();
     }
 

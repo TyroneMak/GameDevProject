@@ -3,11 +3,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Runs a queued Greybox re-apply as soon as the editor is back in Edit mode (scene edits made during
-/// Play mode are thrown away, so changes requested while playing wait here until you stop).
-/// Queue it with Tools > Greybox > Re-apply Greybox Mode.
-/// </summary>
 [InitializeOnLoad]
 static class GreyboxDeferred
 {

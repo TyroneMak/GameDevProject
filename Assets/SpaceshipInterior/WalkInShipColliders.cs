@@ -1,11 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Makes a solid (non-hollow) ship model walkable inside by replacing its MeshCollider with a box shell:
-/// floor, ceiling and walls around an interior cavity, a doorway on one side, and an optional ramp.
-/// All values are in the ship's local space. Select the ship to see the layout as gizmos
-/// (green = cavity, yellow = doorway, cyan = ramp), then right-click the component > Rebuild Walk-In Colliders.
-/// </summary>
 public class WalkInShipColliders : MonoBehaviour
 {
     public enum Side { PosZ, NegZ, PosX, NegX }

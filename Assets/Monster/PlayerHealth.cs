@@ -4,10 +4,6 @@ using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Player health. Damage knocks the player back a little; at 0 the player dies and R restarts.
-/// Heals inside oxygen zones marked "Restores Health" (the ship), and takes damage from long falls.
-/// </summary>
 public class PlayerHealth : MonoBehaviour
 {
     public float maxHealth = 100f;
@@ -32,9 +28,7 @@ public class PlayerHealth : MonoBehaviour
     public float Current { get; private set; }
     public float Normalized => maxHealth > 0f ? Current / maxHealth : 0f;
     public bool IsDead { get; private set; }
-    /// <summary>Time.time of the last hit (for UI flashes).</summary>
     public float LastHitTime { get; private set; } = -10f;
-    /// <summary>True while a healing zone is topping health up (for the UI).</summary>
     public bool IsHealing { get; private set; }
 
     CharacterController _cc;
@@ -89,7 +83,7 @@ public class PlayerHealth : MonoBehaviour
         if (regenPerSecond > 0f && Time.time - LastHitTime > regenDelay)
             Current = Mathf.Min(maxHealth, Current + regenPerSecond * Time.deltaTime);
 
-        // Heal in zones that restore health (the ship's blue circle).
+        // Heal in zones that restore health (inside the ship).
         IsHealing = false;
         if (zoneHealPerSecond > 0f && Current < maxHealth)
             foreach (var z in OxygenZone.Active)

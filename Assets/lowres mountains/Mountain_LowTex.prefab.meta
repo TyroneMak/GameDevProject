@@ -1,5 +1,7 @@
 fileFormatVersion: 2
 guid: ebb25a11efd95418c851c85a948dffe2
+labels:
+- AIGenerated
 PrefabImporter:
   externalObjects: {}
   userData: 

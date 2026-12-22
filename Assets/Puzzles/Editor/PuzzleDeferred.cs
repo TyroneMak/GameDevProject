@@ -1,7 +1,6 @@
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>Runs a puzzle rebuild that was requested during Play mode as soon as the editor is back in Edit mode.</summary>
 [InitializeOnLoad]
 static class PuzzleDeferred
 {

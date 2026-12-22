@@ -4,17 +4,12 @@ using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Global oxygen timer. Oxygen drains while the player is outside every OxygenZone, refills inside one,
-/// and at zero the player suffocates: movement stops, onOutOfOxygen fires, and R restarts the scene.
-/// Put it on the Player (the object with the CharacterController).
-/// </summary>
 public class OxygenSystem : MonoBehaviour
 {
     [Header("Oxygen")]
     public float maxOxygen = 100f;
-    [Tooltip("Seconds a full tank lasts outside a refill zone.")]
-    public float fullTankSeconds = 180f;
+    [Tooltip("Seconds a full tank lasts outside a refill zone (playtest feedback: 3 minutes was too short).")]
+    public float fullTankSeconds = 300f;
     [Tooltip("Oxygen gained per second inside a refill zone.")]
     public float refillPerSecond = 30f;
     [Tooltip("Drain multiplier while sprinting (needs StaminaSystem on the player). 1 = no extra drain.")]
@@ -32,9 +27,7 @@ public class OxygenSystem : MonoBehaviour
     public bool IsRefilling { get; private set; }
     public bool IsDepleted { get; private set; }
     public bool IsLow => Normalized <= lowOxygenThreshold && BoostRemaining <= 0f;
-    /// <summary>Seconds left on an oxygen boost (no drain while it runs).</summary>
     public float BoostRemaining { get; private set; }
-    /// <summary>Seconds left at the normal drain rate.</summary>
     public float SecondsRemaining => DrainPerSecond > 0f ? Current / DrainPerSecond : float.PositiveInfinity;
 
     float DrainPerSecond => fullTankSeconds > 0f ? maxOxygen / fullTankSeconds : 0f;
@@ -56,17 +49,20 @@ public class OxygenSystem : MonoBehaviour
 
     void OnItemUsed(InventoryItem item)
     {
-        if (item == null || item.oxygenBoostSeconds <= 0f) return;
+        if (item == null || item.oxygenBoostSeconds <= 0f || IsDepleted) return;
+        bool stacked = BoostRemaining > 0f;
         StartBoost(item.oxygenBoostSeconds);
         var inv = GetComponent<Inventory>();
-        if (inv != null) inv.Notify($"{item.displayName} active: unlimited oxygen for {Mathf.RoundToInt(item.oxygenBoostSeconds / 60f)} minutes");
+        int s = Mathf.CeilToInt(BoostRemaining);
+        if (inv != null) inv.Notify(stacked
+            ? $"{item.displayName} used: boost extended to {s / 60}:{s % 60:00}"
+            : $"{item.displayName} used: tank full and no oxygen loss for {s / 60}:{s % 60:00}");
     }
 
-    /// <summary>Fill the tank and stop oxygen draining for this many seconds.</summary>
     public void StartBoost(float seconds)
     {
         Current = maxOxygen;
-        BoostRemaining = Mathf.Max(BoostRemaining, seconds);
+        BoostRemaining += seconds;
     }
 
     void Update()
@@ -147,6 +143,5 @@ public class OxygenSystem : MonoBehaviour
 #endif
     }
 
-    /// <summary>Instantly refill (e.g. from a pickup).</summary>
     public void AddOxygen(float amount) => Current = Mathf.Clamp(Current + amount, 0f, maxOxygen);
 }

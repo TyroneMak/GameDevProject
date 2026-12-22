@@ -1,12 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// Grenades. You carry a limited number (the Grenade item's Max Stack, 5) and get more only from grenade
-/// pickups in the world. Equip them from the hotbar and left-click to throw: the arm pulls the pin, winds up,
-/// swings and lets go, then the next grenade comes up into your hand. When the last one is thrown the grenades
-/// leave the hotbar until you find more. Put on the Player (next to Inventory and ObjectInteractor).
-/// </summary>
 public class GrenadeThrower : MonoBehaviour
 {
     public string itemId = "grenade";
@@ -19,6 +13,15 @@ public class GrenadeThrower : MonoBehaviour
     public float throwLift = 0.8f;
     [Tooltip("Spin given to the grenade (degrees/s).")]
     public float tumble = 720f;
+    [Tooltip("Gravity on a thrown grenade compared with normal gravity. Below 1 = a slower arc that's easier to aim.")]
+    public float gravityScale = 0.5f;
+
+    [Header("Aim guide")]
+    [Tooltip("While grenades are in your hand, show a dotted arc and a ring the size of the blast where it will land.")]
+    public bool showAimGuide = true;
+    public Color guideColor = new Color(1f, 0.71f, 0.28f, 0.9f);
+    [Tooltip("Ring colour when a monster is inside the blast area.")]
+    public Color guideHitColor = new Color(1f, 0.25f, 0.2f, 1f);
 
     [Header("Grenade")]
     [Tooltip("Seconds from release to explosion.")]
@@ -74,7 +77,6 @@ public class GrenadeThrower : MonoBehaviour
     static readonly Vector3 LoweredPos = new Vector3(0.05f, -0.28f, -0.1f), LoweredRot = new Vector3(20f, 0f, 0f);
     static readonly Vector3 IdleRot = new Vector3(-4f, -8f, 0f);
 
-    /// <summary>Grenades you're carrying.</summary>
     public int Count => _inv != null ? _inv.CountOf(itemId) : 0;
     public bool IsThrowing => _phase != Phase.Idle && _phase != Phase.Draw;
 
@@ -87,12 +89,13 @@ public class GrenadeThrower : MonoBehaviour
         if (aimCamera == null) aimCamera = GetComponentInChildren<Camera>();
         _own = GetComponentsInChildren<Collider>(true);
         BuildArm();
+        BuildGuide();
     }
 
     void BuildArm()
     {
         _arm = new GameObject("Grenade Arm (held)").transform;
-        _arm.SetParent(aimCamera.transform, false);
+        _arm.SetParent(PlayerView.ViewModelRoot(aimCamera), false);
 
         var glove = gloveMaterial != null ? gloveMaterial : MakeLit("Glove", new Color(0.2f, 0.21f, 0.24f), 0.35f);
         var sleeve = sleeveMaterial != null ? sleeveMaterial : MakeLit("Sleeve", new Color(0.72f, 0.74f, 0.78f), 0.3f);
@@ -128,20 +131,196 @@ public class GrenadeThrower : MonoBehaviour
         {
             if (_phase != Phase.Idle) { _phase = Phase.Idle; ResetHeld(); }
             if (_arm.gameObject.activeSelf) _arm.gameObject.SetActive(false);
+            UpdateGuide(false);
             return;
         }
 
         // Equipped but none left (e.g. put in the hotbar by hand in the Inspector): clear it out.
-        if (equipped && _phase == Phase.Idle && Count <= 0) { RunOut(); return; }
+        if (equipped && _phase == Phase.Idle && Count <= 0) { RunOut(); UpdateGuide(false); return; }
 
         if (!_arm.gameObject.activeSelf) { _arm.gameObject.SetActive(true); ResetHeld(); }
         Animate();
 
-        if (_phase != Phase.Idle || _inv.IsOpen || PauseMenu.IsPaused) return;
-        if (_interactor != null && _interactor.HeldBody != null) return; // left click throws the held object instead
-        if (_health != null && _health.IsDead) return;
+        bool holdingObject = _interactor != null && _interactor.HeldBody != null; // left click throws the held object instead
+        bool dead = _health != null && _health.IsDead;
+        bool canThrow = equipped && Count > 0 && !_inv.IsOpen && !PauseMenu.IsPaused && !holdingObject && !dead;
+        UpdateGuide(showAimGuide && canThrow && (_phase == Phase.Idle || _phase == Phase.Draw || _phase == Phase.WindUp));
+
+        if (_phase != Phase.Idle || !canThrow) return;
         var mouse = Mouse.current;
         if (mouse != null && mouse.leftButton.wasPressedThisFrame) StartThrow();
+    }
+
+    // ------------------------------------------------------------------ aim guide
+    LineRenderer _arc, _ring;
+    readonly Vector3[] _pts = new Vector3[120];
+    static readonly RaycastHit[] Hits = new RaycastHit[16];
+    static readonly Collider[] Near = new Collider[16];
+    const int RingPoints = 48;
+
+    void BuildGuide()
+    {
+        var root = new GameObject("Grenade Aim Guide").transform;
+        _arc = NewLine(root, "Arc", DotMaterial(), 0.007f);
+        _arc.textureMode = LineTextureMode.Tile;
+        _arc.textureScale = new Vector2(1f / 0.04f, 1f); // a dot every 0.04 units
+        _ring = NewLine(root, "Landing Ring", PlainMaterial(), 0.005f);
+        _ring.loop = true;
+        _ring.positionCount = RingPoints;
+        UpdateGuide(false);
+    }
+
+    static LineRenderer NewLine(Transform parent, string name, Material m, float width)
+    {
+        var go = new GameObject(name, typeof(LineRenderer));
+        go.transform.SetParent(parent, false);
+        var lr = go.GetComponent<LineRenderer>();
+        lr.sharedMaterial = m;
+        lr.useWorldSpace = true;
+        lr.widthMultiplier = width;
+        lr.numCapVertices = 2;
+        lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        lr.receiveShadows = false;
+        lr.alignment = LineAlignment.View;
+        return lr;
+    }
+
+    void UpdateGuide(bool show)
+    {
+        if (_arc == null) return;
+        if (!show)
+        {
+            if (_arc.enabled) { _arc.enabled = false; _ring.enabled = false; }
+            return;
+        }
+
+        // Step the same flight the real grenade will take (same speed, lift, carry and gravity).
+        var cam = aimCamera.transform;
+        float r = grenadeSize * 0.5f;
+        Vector3 p = SpawnPoint(r);
+        Vector3 v = cam.forward * throwSpeed + Vector3.up * throwLift + (_cc != null ? _cc.velocity : Vector3.zero);
+        Vector3 g = Physics.gravity * gravityScale;
+        const float step = 1f / 60f;
+        int n = 0;
+        _pts[n++] = p;
+        bool landed = false;
+        Vector3 landPoint = p, landNormal = Vector3.up;
+        float t = 0f;
+        while (n < _pts.Length)
+        {
+            Vector3 next = p + v * step + 0.5f * step * step * g;
+            v += g * step;
+            t += step;
+            if (CastNearest(p, next, r, out var hit))
+            {
+                landPoint = hit.point; landNormal = hit.normal;
+                _pts[n++] = hit.point + hit.normal * r;
+                landed = true;
+                break;
+            }
+            _pts[n++] = next;
+            p = next;
+            if (t >= fuseSeconds) { landPoint = next; landed = true; break; } // goes off in the air
+        }
+
+        // Don't draw the part right in front of the lens (it smears into a thick band at this scale).
+        int first = 0;
+        while (first < n - 2 && (_pts[first] - cam.position).sqrMagnitude < 0.2f * 0.2f) first++;
+        _arc.enabled = true;
+        _arc.positionCount = n - first;
+        for (int i = first; i < n; i++) _arc.SetPosition(i - first, _pts[i]);
+
+        // Hitting a wall or a rock face: the grenade drops down it, so show the ring on the ground below.
+        if (landed && landNormal.y < 0.6f)
+        {
+            Vector3 from = landPoint + landNormal * (r * 2f);
+            if (Physics.Raycast(from, Vector3.down, out var ground, 1.5f, ~0, QueryTriggerInteraction.Ignore) && ground.normal.y > 0.6f)
+            {
+                landPoint = ground.point;
+                landNormal = ground.normal;
+            }
+            else landNormal = Vector3.up;
+        }
+
+        _ring.enabled = landed;
+        if (!landed) { _arc.startColor = _arc.endColor = guideColor; return; }
+        bool monster = MonsterInBlast(landPoint);
+        Color c = monster ? guideHitColor : guideColor;
+        _arc.startColor = new Color(c.r, c.g, c.b, c.a * 0.35f);
+        _arc.endColor = c;
+        _ring.startColor = _ring.endColor = c;
+        Vector3 a = Vector3.Cross(landNormal, Vector3.forward);
+        if (a.sqrMagnitude < 0.01f) a = Vector3.Cross(landNormal, Vector3.right);
+        a.Normalize();
+        Vector3 b = Vector3.Cross(landNormal, a);
+        Vector3 centre = landPoint + landNormal * 0.004f;
+        for (int i = 0; i < RingPoints; i++)
+        {
+            float ang = i / (float)RingPoints * Mathf.PI * 2f;
+            _ring.SetPosition(i, centre + (a * Mathf.Cos(ang) + b * Mathf.Sin(ang)) * blastRadius);
+        }
+    }
+
+    bool CastNearest(Vector3 from, Vector3 to, float radius, out RaycastHit best)
+    {
+        best = default;
+        Vector3 d = to - from;
+        float len = d.magnitude;
+        if (len < 1e-6f) return false;
+        int count = Physics.SphereCastNonAlloc(from, radius, d / len, Hits, len, ~0, QueryTriggerInteraction.Ignore);
+        float bestDist = float.MaxValue;
+        bool found = false;
+        for (int i = 0; i < count; i++)
+        {
+            var h = Hits[i];
+            if (h.distance <= 0f || System.Array.IndexOf(_own, h.collider) >= 0) continue;
+            if (_interactor != null && _interactor.HeldBody != null && h.rigidbody == _interactor.HeldBody) continue;
+            if (h.distance < bestDist) { bestDist = h.distance; best = h; found = true; }
+        }
+        return found;
+    }
+
+    bool MonsterInBlast(Vector3 point)
+    {
+        int n = Physics.OverlapSphereNonAlloc(point, blastRadius, Near, ~0, QueryTriggerInteraction.Collide);
+        for (int i = 0; i < n; i++)
+        {
+            var m = Near[i].GetComponentInParent<MonsterAI>();
+            if (m != null && !m.IsDead) return true;
+        }
+        return false;
+    }
+
+    static Material _dotMat, _plainMat;
+
+    static Shader GuideShader()
+    {
+        var s = Shader.Find("Sprites/Default");
+        return s != null ? s : Shader.Find("Universal Render Pipeline/Unlit");
+    }
+
+    static Material DotMaterial()
+    {
+        if (_dotMat != null) return _dotMat;
+        const int w = 32, h = 32;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+        var px = new Color32[w * h];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(8f, 16f));
+                px[y * w + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(7.5f - d) * 255f));
+            }
+        tex.SetPixels32(px);
+        tex.Apply(true, true);
+        _dotMat = new Material(GuideShader()) { name = "Grenade Aim Dots", mainTexture = tex };
+        return _dotMat;
+    }
+
+    static Material PlainMaterial()
+    {
+        if (_plainMat == null) _plainMat = new Material(GuideShader()) { name = "Grenade Aim Ring" };
+        return _plainMat;
     }
 
     void StartThrow()
@@ -221,17 +400,7 @@ public class GrenadeThrower : MonoBehaviour
 
         var cam = aimCamera.transform;
         float r = grenadeSize * 0.5f;
-        // Start at the hand, but never on the far side of a wall right in front of you.
-        Vector3 from = cam.position, spawn = _held.position;
-        Vector3 dir = spawn - from;
-        float dist = dir.magnitude;
-        if (dist > 1e-5f)
-        {
-            dir /= dist;
-            foreach (var h in Physics.SphereCastAll(from, r, dir, dist, ~0, QueryTriggerInteraction.Ignore))
-                if (System.Array.IndexOf(_own, h.collider) < 0 && h.distance < dist)
-                    spawn = from + dir * Mathf.Max(0f, h.distance - r);
-        }
+        Vector3 spawn = SpawnPoint(r);
 
         var go = new GameObject("Grenade (thrown)");
         go.transform.SetPositionAndRotation(spawn, cam.rotation);
@@ -244,6 +413,7 @@ public class GrenadeThrower : MonoBehaviour
         foreach (var c in _own) if (c != null) Physics.IgnoreCollision(col, c);
 
         var rb = go.AddComponent<Rigidbody>();
+        rb.useGravity = false; // the Grenade applies its own (lighter) gravity, matching the aim guide
         rb.mass = 0.05f;
         rb.linearDamping = 0.05f;
         rb.angularDamping = 1.5f;
@@ -261,6 +431,25 @@ public class GrenadeThrower : MonoBehaviour
         g.minDamage = minDamage;
         g.detonateNearMonster = detonateNearMonster;
         g.playerDamage = playerDamage;
+        g.gravityScale = gravityScale;
+    }
+
+    // Where a grenade leaves your hand: at the hand, but never on the far side of a wall right in front of you.
+    Vector3 SpawnPoint(float r)
+    {
+        Vector3 from = aimCamera.transform.position, spawn = _held.position;
+        Vector3 dir = spawn - from;
+        float dist = dir.magnitude;
+        if (dist <= 1e-5f) return spawn;
+        dir /= dist;
+        int count = Physics.SphereCastNonAlloc(from, r, dir, Hits, dist, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            var h = Hits[i];
+            if (System.Array.IndexOf(_own, h.collider) < 0 && h.distance < dist)
+                spawn = from + dir * Mathf.Max(0f, h.distance - r);
+        }
+        return spawn;
     }
 
     void RunOut()

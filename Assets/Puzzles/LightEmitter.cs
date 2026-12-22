@@ -1,11 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Fires a level light beam from its muzzle while a charged PowerCore sits in its cradle.
-/// The beam bounces off BeamMirrors (splitters fork it), changes colour through BeamFilters,
-/// and lights BeamReceivers. Drawn with LineRenderers.
-/// </summary>
 public class LightEmitter : MonoBehaviour
 {
     public Transform muzzle;

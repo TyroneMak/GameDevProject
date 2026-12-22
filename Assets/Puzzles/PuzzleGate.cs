@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>A gate/lid that slides open (and optionally closed) when a puzzle tells it to.</summary>
 public class PuzzleGate : MonoBehaviour
 {
     [Tooltip("The moving part. Defaults to this transform.")]

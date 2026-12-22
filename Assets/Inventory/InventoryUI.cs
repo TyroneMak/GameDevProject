@@ -1,46 +1,59 @@
+using System.Collections.Generic;
 using StarterAssets;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-/// <summary>
-/// Builds the inventory HUD at runtime:
-///  - a 3-slot hotbar at the bottom (numbers 1-3, locked slots show a padlock, equipped slot is highlighted)
-///  - Tab opens the inventory screen: drag hotbar items between slots, click a slot to equip,
-///    and see the Collectables section (ship parts etc. only appear here)
-///  - a crosshair while an item that wants one (the blaster) is equipped
-///  - short messages (picked up ...) and a "Right-click: pick up" hint when looking at an item
-/// </summary>
 public class InventoryUI : MonoBehaviour
 {
     public Inventory inventory;
     public Key toggleKey = Key.Tab;
-    public float slotSize = 64f;
-    public float slotGap = 10f;
-    [Tooltip("Distance from the bottom of the screen (the stamina line sits below this).")]
-    public float bottomMargin = 46f;
-    public Color frameIdle = new Color(1f, 1f, 1f, 0.35f);
-    public Color frameEquipped = new Color(0.3f, 0.9f, 1f, 1f);
+    public float slotSize = 76f;
+    // Hotbar slot shape: corner sprites drawn at this scale (30-pixel radius / 2.5 = 12 units), inner rim inset.
+    const float SlotCorner = 2.5f, RimInset = 4f;
+    // The inventory panel's corners: the 30-pixel sprite radius drawn at 18 units.
+    const float PanelCorner = 30f / 18f;
+    public float slotGap = 12f;
+    [Tooltip("Distance from the bottom of the screen.")]
+    public float bottomMargin = 34f;
 
-    Canvas _canvas;
-    RectTransform _canvasRect;
+    RectTransform _canvasRect, _hotbar;
     InventorySlotUI[] _slots;
     GameObject _panel, _hotbarLabel, _crosshair;
-    RectTransform _collectList;
-    Text _collectEmpty, _toast, _hint, _description;
-    Image _ghost;
-    float _toastUntil;
+    RectTransform _collectList, _toastBox, _hintBox;
+    TextMeshProUGUI _collectEmpty, _toast, _hint, _description, _equippedName, _canisterText;
+    Image _ghost, _canisterIcon;
+    // Night-vision batteries (the count, and the charge of the one in use as a bar out of 100).
+    const float ChargeBarWidth = 460f, ChargeBarHeight = 14f;
+    NightVision _nv;
+    TextMeshProUGUI _chargeText, _chargeStatus;
+    Image _batteryIcon, _chargeFill;
+    UIFade _toastFade, _hintFade, _panelFade;
+    float _toastUntil, _nameUntil;
+    string _toastFitted;
     int _dragFrom = -1;
-    Font _font;
+    string _lastEquipped;
     StarterAssetsInputs _inputs;
+    TutorialSystem _tutorial;
     Camera _cam;
     float _reach = 1.5f;
     ObjectInteractor _interactor;
     PlayerHealth _health;
     OxygenSystem _oxygen;
 
+    // Tabs on the inventory screen.
+    const int InventoryTab = 0, ObjectivesTab = 1;
+    int _tab;
+    RectTransform[] _pages;
+    TextMeshProUGUI[] _tabLabels;
+    RectTransform[] _tabLines;
+    UIButtonFX[] _tabFx;
+    TextMeshProUGUI _objText;
+
     public bool IsOpen => inventory != null && inventory.IsOpen;
+    public RectTransform HotbarRect => _hotbar;
 
     void Awake()
     {
@@ -49,9 +62,12 @@ public class InventoryUI : MonoBehaviour
         _cam = GetComponentInChildren<Camera>();
         _health = GetComponent<PlayerHealth>();
         _oxygen = GetComponent<OxygenSystem>();
+        _tutorial = GetComponent<TutorialSystem>();
+        _nv = GetComponent<NightVision>();
+        if (_nv == null) _nv = FindFirstObjectByType<NightVision>();
         _interactor = GetComponent<ObjectInteractor>();
         if (_interactor != null) _reach = _interactor.reach;
-        _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        UIKit.EnsureEventSystem();
         Build();
         inventory.Changed += Refresh;
         inventory.Message += ShowToast;
@@ -68,115 +84,245 @@ public class InventoryUI : MonoBehaviour
     // ------------------------------------------------------------------ build
     void Build()
     {
-        var cgo = new GameObject("InventoryCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        _canvas = cgo.GetComponent<Canvas>();
-        _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        _canvas.sortingOrder = 115;
-        var scaler = cgo.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 1f;
-        _canvasRect = (RectTransform)cgo.transform;
+        _canvasRect = UIKit.Canvas("InventoryCanvas", 115, null, true);
 
-        // Crosshair (shown while the blaster is equipped).
-        var ch = Rect("Crosshair", _canvasRect);
-        ch.sizeDelta = new Vector2(40, 40);
+        // Crosshair (shown while the blaster is equipped): four thin arms and a dot.
+        var ch = UIKit.Rect("Crosshair", _canvasRect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(44, 44));
         _crosshair = ch.gameObject;
         void Arm(Vector2 pos, Vector2 size)
         {
-            var a = Rect("Arm", ch);
-            a.anchoredPosition = pos; a.sizeDelta = size;
-            Img(a, Color.white).gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.6f);
+            var a = UIKit.Rect("Arm", ch, new Vector2(0.5f, 0.5f), pos, size);
+            UIKit.Img(a, UIKit.Pill, new Color(1f, 1f, 1f, 0.9f), true, 16f);
         }
-        Arm(new Vector2(0, 11), new Vector2(3, 10));
-        Arm(new Vector2(0, -11), new Vector2(3, 10));
-        Arm(new Vector2(11, 0), new Vector2(10, 3));
-        Arm(new Vector2(-11, 0), new Vector2(10, 3));
-        var dot = Rect("Dot", ch); dot.sizeDelta = new Vector2(3, 3); Img(dot, Color.white);
+        Arm(new Vector2(0, 13), new Vector2(3, 11));
+        Arm(new Vector2(0, -13), new Vector2(3, 11));
+        Arm(new Vector2(13, 0), new Vector2(11, 3));
+        Arm(new Vector2(-13, 0), new Vector2(11, 3));
+        var dot = UIKit.Rect("Dot", ch, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4, 4));
+        UIKit.Img(dot, UIKit.Circle, UIKit.Accent);
 
         // Hotbar.
-        var bar = Rect("Hotbar", _canvasRect);
-        bar.anchorMin = bar.anchorMax = bar.pivot = new Vector2(0.5f, 0f);
-        bar.anchoredPosition = new Vector2(0, bottomMargin);
-        bar.sizeDelta = new Vector2(Inventory.HotbarSize * slotSize + (Inventory.HotbarSize - 1) * slotGap, slotSize);
+        float width = Inventory.HotbarSize * slotSize + (Inventory.HotbarSize - 1) * slotGap;
+        _hotbar = UIKit.Rect("Hotbar", _canvasRect, new Vector2(0.5f, 0f), new Vector2(0, bottomMargin), new Vector2(width, slotSize));
         _slots = new InventorySlotUI[Inventory.HotbarSize];
         for (int i = 0; i < Inventory.HotbarSize; i++)
         {
-            var s = Rect("Slot " + (i + 1), bar);
-            s.anchorMin = s.anchorMax = new Vector2(0f, 0.5f);
-            s.pivot = new Vector2(0f, 0.5f);
-            s.anchoredPosition = new Vector2(i * (slotSize + slotGap), 0);
-            s.sizeDelta = new Vector2(slotSize, slotSize);
+            var s = UIKit.Rect("Slot " + (i + 1), _hotbar, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(slotSize, slotSize));
+            s.anchoredPosition = new Vector2(i * (slotSize + slotGap), 0f);
             var slot = s.gameObject.AddComponent<InventorySlotUI>();
             slot.index = i;
             slot.owner = this;
-            slot.frame = Img(s, frameIdle);
+            // A box with round corners: the panel, its outline, and a second thin outline just inside it.
+            // The sprites have a 30-pixel corner radius; drawn at SlotCorner scale that's 12 units on screen.
+            slot.frame = UIKit.Img(s, UIKit.Rounded, UIKit.PanelFill, true, SlotCorner);
             slot.frame.raycastTarget = true; // catches clicks / drags / drops
-            var bg = Rect("Background", s); Stretch(bg, 3);
-            slot.background = Img(bg, new Color(0.05f, 0.07f, 0.1f, 0.75f));
-            var ic = Rect("Icon", s); Stretch(ic, 9);
-            slot.icon = Img(ic, Color.white);
+            slot.background = slot.frame;
+            var glow = UIKit.Rect("Glow", s, new Vector2(0.5f, 0f), new Vector2(0f, -6f), new Vector2(slotSize * 1.3f, 26f));
+            slot.glow = UIKit.Img(glow, UIKit.Glow, new Color(UIKit.Accent.r, UIKit.Accent.g, UIKit.Accent.b, 0f));
+            var edge = UIKit.Rect("Edge", s); UIKit.Stretch(edge);
+            slot.edge = UIKit.Img(edge, UIKit.RoundedLine, UIKit.Edge, true, SlotCorner);
+            // Inset by RimInset, drawn at the same scale so its line is as thick as the outer one.
+            var rim = UIKit.Rect("Rim", s); UIKit.Stretch(rim, RimInset);
+            slot.rim = UIKit.Img(rim, UIKit.RoundedLine, new Color(1f, 1f, 1f, 0.13f), true, SlotCorner);
+            var ic = UIKit.Rect("Icon", s); UIKit.Stretch(ic, 13);
+            slot.icon = UIKit.Img(ic, null, Color.white);
             slot.icon.preserveAspect = true;
-            var lk = Rect("Lock", s); Stretch(lk, 18);
-            slot.lockIcon = Img(lk, Color.white);
-            slot.lockIcon.sprite = IconFactory.Lock();
-            slot.number = Txt("Number", s, 16, TextAnchor.UpperLeft);
-            var nr = slot.number.rectTransform; Stretch(nr, 5);
-            slot.number.text = (i + 1).ToString();
-            slot.count = Txt("Count", s, 16, TextAnchor.LowerRight);
-            Stretch(slot.count.rectTransform, 5);
+            var lk = UIKit.Rect("Lock", s); UIKit.Stretch(lk, 24);
+            slot.lockIcon = UIKit.Img(lk, IconFactory.Lock(), new Color(1f, 1f, 1f, 0.55f));
+            slot.lockIcon.preserveAspect = true;
+            slot.number = UIKit.Text(s, "Number", (i + 1).ToString(), 18f, UIKit.InkDim, new Vector2(0f, 1f), new Vector2(9f, -4f), new Vector2(24f, 24f), TextAlignmentOptions.TopLeft, true);
+            slot.count = UIKit.Text(s, "Count", "", 20f, UIKit.Ink, new Vector2(1f, 0f), new Vector2(-8f, 4f), new Vector2(60f, 24f), TextAlignmentOptions.BottomRight, true);
             _slots[i] = slot;
         }
 
-        _hotbarLabel = Txt("HotbarLabel", bar, 18, TextAnchor.LowerCenter).gameObject;
-        var hl = (RectTransform)_hotbarLabel.transform;
-        hl.anchorMin = hl.anchorMax = new Vector2(0.5f, 1f); hl.pivot = new Vector2(0.5f, 0f);
-        hl.anchoredPosition = new Vector2(0, 8); hl.sizeDelta = new Vector2(600, 24);
-        _hotbarLabel.GetComponent<Text>().text = "HOTBAR  -  drag to rearrange, click to equip";
+        _equippedName = UIKit.Text(_hotbar, "Equipped Name", "", 22f, UIKit.Ink, new Vector2(0.5f, 1f), new Vector2(0f, 12f), new Vector2(600f, 28f), TextAlignmentOptions.Bottom, true);
+        _equippedName.characterSpacing = 8f;
+        _equippedName.rectTransform.pivot = new Vector2(0.5f, 0f); // sit above the slots, not over them
+        _hotbarLabel = UIKit.Text(_hotbar, "HotbarLabel", "DRAG TO REARRANGE", 18f, UIKit.Accent,
+            new Vector2(0.5f, 1f), new Vector2(0f, 12f), new Vector2(700f, 26f), TextAlignmentOptions.Bottom, true).gameObject;
+        _hotbarLabel.GetComponent<TextMeshProUGUI>().characterSpacing = 4f;
+        ((RectTransform)_hotbarLabel.transform).pivot = new Vector2(0.5f, 0f);
 
-        // Inventory screen (Tab).
-        var panel = Rect("InventoryPanel", _canvasRect);
-        panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.5f);
-        panel.anchoredPosition = new Vector2(0, 40);
-        panel.sizeDelta = new Vector2(620, 380);
-        Img(panel, new Color(0.03f, 0.05f, 0.08f, 0.88f));
-        _panel = panel.gameObject;
-        var title = Txt("Title", panel, 34, TextAnchor.UpperCenter);
-        Place(title.rectTransform, new Vector2(0, -16), new Vector2(600, 44));
-        title.text = "INVENTORY";
-        var help = Txt("Help", panel, 17, TextAnchor.UpperCenter);
-        Place(help.rectTransform, new Vector2(0, -60), new Vector2(600, 24));
-        help.text = "1 / 2 / 3 or click a slot to equip   -   Tab or Esc to close";
-        help.color = new Color(1, 1, 1, 0.7f);
-        var ct = Txt("CollectablesTitle", panel, 22, TextAnchor.UpperLeft);
-        Place(ct.rectTransform, new Vector2(0, -104), new Vector2(560, 30));
-        ct.text = "COLLECTABLES";
-        ct.color = new Color(1f, 0.82f, 0.45f);
-        var line = Rect("Line", panel); Place(line, new Vector2(0, -136), new Vector2(560, 2)); Img(line, new Color(1f, 0.82f, 0.45f, 0.5f));
-        _collectList = Rect("Collectables", panel);
-        Place(_collectList, new Vector2(0, -150), new Vector2(560, 120));
-        _collectEmpty = Txt("Empty", _collectList, 18, TextAnchor.MiddleCenter);
-        Stretch(_collectEmpty.rectTransform, 0);
-        _collectEmpty.text = "Nothing collected yet";
-        _collectEmpty.color = new Color(1, 1, 1, 0.45f);
-        _description = Txt("Description", panel, 16, TextAnchor.UpperCenter);
-        Place(_description.rectTransform, new Vector2(0, -290), new Vector2(560, 70));
-        _description.color = new Color(1, 1, 1, 0.75f);
-        _panel.SetActive(false);
-        _hotbarLabel.SetActive(false);
+        BuildPanel();
 
         // Drag ghost.
-        var gh = Rect("DragGhost", _canvasRect);
-        gh.sizeDelta = new Vector2(slotSize * 0.8f, slotSize * 0.8f);
-        _ghost = Img(gh, new Color(1, 1, 1, 0.85f));
-        _ghost.raycastTarget = false;
+        var gh = UIKit.Rect("DragGhost", _canvasRect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(slotSize * 0.8f, slotSize * 0.8f));
+        _ghost = UIKit.Img(gh, null, new Color(1, 1, 1, 0.85f));
+        _ghost.preserveAspect = true;
         _ghost.gameObject.SetActive(false);
 
-        // Messages + pickup hint.
-        _toast = Txt("Toast", _canvasRect, 24, TextAnchor.MiddleCenter);
-        var tr = _toast.rectTransform; tr.anchorMin = tr.anchorMax = new Vector2(0.5f, 1f); tr.anchoredPosition = new Vector2(0, -90); tr.sizeDelta = new Vector2(1200, 40);
-        _hint = Txt("Hint", _canvasRect, 20, TextAnchor.MiddleCenter);
-        var hr = _hint.rectTransform; hr.anchoredPosition = new Vector2(0, -60); hr.sizeDelta = new Vector2(800, 30);
+        // Messages (top centre) and the look-at prompt (under the crosshair).
+        _toastBox = UIKit.Rect("Toast", _canvasRect, new Vector2(0.5f, 1f), new Vector2(0f, -86f), new Vector2(600f, 50f));
+        _toastBox.gameObject.AddComponent<CanvasGroup>();
+        _toastFade = _toastBox.gameObject.AddComponent<UIFade>();
+        _toastFade.speed = 5f;
+        UIKit.Panel(_toastBox, UIKit.PanelFill);
+        var bar = UIKit.Rect("Accent", _toastBox, new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(4f, 26f));
+        UIKit.Img(bar, UIKit.Pill, UIKit.Accent, true, 8f);
+        _toast = UIKit.Text(_toastBox, "Text", "", 24f, UIKit.Ink, TextAlignmentOptions.Center, true);
+        UIKit.Stretch(_toast.rectTransform);
+        _toast.rectTransform.offsetMin = new Vector2(24f, 0f);
+        _toastFade.Show(false, true);
+
+        _hintBox = UIKit.Rect("Hint", _canvasRect, new Vector2(0.5f, 0.5f), new Vector2(0f, -78f), new Vector2(400f, 42f));
+        _hintBox.gameObject.AddComponent<CanvasGroup>();
+        _hintFade = _hintBox.gameObject.AddComponent<UIFade>();
+        _hintFade.speed = 10f;
+        UIKit.Panel(_hintBox, new Color(0.02f, 0.035f, 0.05f, 0.65f));
+        _hint = UIKit.Text(_hintBox, "Text", "", 21f, UIKit.Ink, TextAlignmentOptions.Center, true);
+        UIKit.Stretch(_hint.rectTransform);
+        _hintFade.Show(false, true);
+    }
+
+    void BuildPanel()
+    {
+        var panel = UIKit.Rect("InventoryPanel", _canvasRect, new Vector2(0.5f, 0.5f), new Vector2(0f, 50f), new Vector2(860f, 680f));
+        panel.gameObject.AddComponent<CanvasGroup>();
+        _panelFade = panel.gameObject.AddComponent<UIFade>();
+        _panelFade.speed = 9f;
+        _panelFade.interactiveWhenShown = true; // for the tabs (the panel itself doesn't catch clicks)
+        // Round corners like the hotbar slots (UIKit.Panel has cut corners): the panel and its thin light edge.
+        UIKit.Img(panel, UIKit.Rounded, new Color(0.02f, 0.035f, 0.05f, 0.9f), true, PanelCorner);
+        var panelEdge = UIKit.Rect("Edge", panel); UIKit.Stretch(panelEdge);
+        UIKit.Img(panelEdge, UIKit.RoundedLine, UIKit.Edge, true, PanelCorner);
+        _panel = panel.gameObject;
+
+        // Tabs.
+        string[] names = { "INVENTORY", "OBJECTIVES" };
+        _pages = new RectTransform[names.Length];
+        _tabLabels = new TextMeshProUGUI[names.Length];
+        _tabLines = new RectTransform[names.Length];
+        _tabFx = new UIButtonFX[names.Length];
+        float x = 30f;
+        for (int i = 0; i < names.Length; i++)
+        {
+            int index = i;
+            var tab = UIKit.Rect(names[i] + " Tab", panel, new Vector2(0f, 1f), new Vector2(x, -20f), new Vector2(10f, 64f));
+            var hit = UIKit.Img(tab, UIKit.Chamfer, Color.white, true);
+            hit.raycastTarget = true;
+            var b = tab.gameObject.AddComponent<Button>();
+            b.targetGraphic = hit;
+            // No plate behind a tab (even a faint one shows as a grey box in linear colour); hovering
+            // brightens the tab's name instead (UIButtonFX below).
+            var cb = b.colors;
+            cb.normalColor = cb.highlightedColor = cb.selectedColor = cb.pressedColor = new Color(1f, 1f, 1f, 0f);
+            cb.fadeDuration = 0f;
+            b.colors = cb;
+            b.navigation = new Navigation { mode = Navigation.Mode.None };
+            b.onClick.AddListener(() => ShowTab(index));
+            var label = UIKit.Text(tab, "Label", names[i], 40f, UIKit.InkDim, TextAlignmentOptions.Center, true);
+            label.characterSpacing = 10f;
+            UIKit.Stretch(label.rectTransform);
+            float w = label.GetPreferredValues(names[i], 10000f, 0f).x + 32f;
+            tab.sizeDelta = new Vector2(w, 64f);
+            var line = UIKit.Rect("Underline", tab, new Vector2(0.5f, 0f), new Vector2(0f, 2f), new Vector2(w - 28f, 4f));
+            UIKit.Img(line, UIKit.Pill, UIKit.Accent, true, 8f);
+            var fx = tab.gameObject.AddComponent<UIButtonFX>();
+            fx.label = label;
+            _tabLabels[i] = label;
+            _tabLines[i] = line;
+            _tabFx[i] = fx;
+            x += w + 18f;
+
+            var page = UIKit.Rect(names[i] + " Page", panel);
+            UIKit.Stretch(page);
+            _pages[i] = page;
+        }
+
+        Divider(panel, -96f);
+
+        BuildInventoryPage(_pages[InventoryTab]);
+        BuildObjectivesPage(_pages[ObjectivesTab]);
+        ShowTab(InventoryTab);
+
+        _panelFade.Show(false, true);
+        _panel.SetActive(false);
+        _hotbarLabel.SetActive(false);
+    }
+
+    void BuildInventoryPage(RectTransform page)
+    {
+        // Oxygen canisters.
+        Section(page, "OXYGEN CANISTERS", -112f, UIKit.Oxygen);
+        var icon = UIKit.Rect("Canister Icon", page, new Vector2(0f, 1f), new Vector2(46f, -150f), new Vector2(46f, 46f));
+        _canisterIcon = UIKit.Img(icon, IconFactory.Canister(), UIKit.Oxygen);
+        _canisterIcon.preserveAspect = true;
+        _canisterText = UIKit.Text(page, "Canister Text", "", 21f, UIKit.Ink, new Vector2(0f, 1f), new Vector2(106f, -148f), new Vector2(720f, 54f), TextAlignmentOptions.TopLeft);
+        _canisterText.textWrappingMode = TextWrappingModes.Normal;
+        Divider(page, -216f);
+
+        // Night-vision battery: the charge of the one in use as a bar out of 100, level with the icon.
+        Section(page, "BATTERIES", -232f, UIKit.NightVision);
+        var bIcon = UIKit.Rect("Battery Icon", page, new Vector2(0f, 1f), new Vector2(46f, -270f), new Vector2(46f, 46f));
+        _batteryIcon = UIKit.Img(bIcon, IconFactory.Battery(), UIKit.NightVision);
+        _batteryIcon.preserveAspect = true;
+        var track = UIKit.Rect("Charge Bar", page, new Vector2(0f, 1f), new Vector2(106f, -286f), new Vector2(ChargeBarWidth, ChargeBarHeight));
+        UIKit.Img(track, UIKit.Pill, new Color(1f, 1f, 1f, 0.12f), true, 4.4f);   // round ends at this height
+        var fill = UIKit.Rect("Fill", track, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(ChargeBarWidth, ChargeBarHeight));
+        _chargeFill = UIKit.Img(fill, UIKit.Pill, UIKit.NightVision, true, 4.4f);
+        _chargeText = UIKit.Text(page, "Charge Text", "", 20f, UIKit.Ink, new Vector2(0f, 1f), new Vector2(580f, -279f), new Vector2(110f, 28f), TextAlignmentOptions.TopLeft, true);
+        _chargeStatus = UIKit.Text(page, "Charge Status", "", 16f, UIKit.InkDim, new Vector2(0f, 1f), new Vector2(694f, -282f), new Vector2(130f, 24f), TextAlignmentOptions.TopLeft, true);
+        _chargeStatus.characterSpacing = 6f;
+        Divider(page, -336f);
+
+        // Collectables.
+        Section(page, "COLLECTABLES", -352f, UIKit.Accent);
+        _collectList = UIKit.Rect("Collectables", page, new Vector2(0f, 1f), new Vector2(46f, -392f), new Vector2(770f, 130f));
+        _collectEmpty = UIKit.Text(_collectList, "Empty", "Nothing collected yet - ship parts you find appear here", 20f, UIKit.InkFaint, TextAlignmentOptions.Left);
+        UIKit.Stretch(_collectEmpty.rectTransform);
+        _description = UIKit.Text(page, "Description", "", 18f, UIKit.InkDim, new Vector2(0f, 0f), new Vector2(46f, 26f), new Vector2(770f, 90f), TextAlignmentOptions.BottomLeft);
+        _description.textWrappingMode = TextWrappingModes.Normal;
+    }
+
+    void BuildObjectivesPage(RectTransform page)
+    {
+        Section(page, "CURRENT OBJECTIVE", -112f, UIKit.Accent);
+        _objText = UIKit.Text(page, "Objective", "", 25f, UIKit.Ink, new Vector2(0f, 1f), new Vector2(46f, -148f), new Vector2(770f, 92f), TextAlignmentOptions.TopLeft);
+        _objText.textWrappingMode = TextWrappingModes.Normal;
+        _objText.lineSpacing = -6f;
+    }
+
+    void ShowTab(int tab)
+    {
+        _tab = tab;
+        for (int i = 0; i < _pages.Length; i++)
+        {
+            bool on = i == tab;
+            _pages[i].gameObject.SetActive(on);
+            _tabFx[i].idleText = on ? UIKit.Ink : UIKit.InkFaint; // hover brightens it to full white
+            _tabLabels[i].color = _tabFx[i].idleText;
+            _tabLines[i].gameObject.SetActive(on);
+        }
+        // Don't leave the clicked tab selected (it would swallow its hover highlight and react to Enter/Space).
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+        if (tab == ObjectivesTab) RefreshObjectives();
+    }
+
+    void RefreshObjectives()
+    {
+        if (_tutorial == null)
+        {
+            SetText(_objText, "Fix your ship: find the <color=#FFB547>Power Gear</color> and fit it in the wall socket.");
+            return;
+        }
+        SetText(_objText, _tutorial.CurrentObjective);
+    }
+
+    static void SetText(TextMeshProUGUI t, string s)
+    {
+        if (t.text != s) t.text = s;
+    }
+
+    static void Section(RectTransform panel, string label, float y, Color color)
+    {
+        var t = UIKit.Text(panel, label, label, 20f, color, new Vector2(0f, 1f), new Vector2(46f, y), new Vector2(600f, 26f), TextAlignmentOptions.TopLeft, true);
+        t.characterSpacing = 8f;
+    }
+
+    static void Divider(RectTransform panel, float y)
+    {
+        var line = UIKit.Rect("Divider", panel, new Vector2(0.5f, 1f), new Vector2(0f, y), new Vector2(780f, 2f));
+        UIKit.Img(line, UIKit.FadeLine, new Color(1f, 1f, 1f, 0.16f));
     }
 
     // ------------------------------------------------------------------ state
@@ -191,11 +337,33 @@ public class InventoryUI : MonoBehaviour
             s.lockIcon.enabled = !unlocked;
             s.icon.enabled = unlocked && item != null;
             if (item != null) s.icon.sprite = IconFactory.For(item);
-            s.background.color = unlocked ? new Color(0.05f, 0.07f, 0.1f, 0.75f) : new Color(0.02f, 0.02f, 0.03f, 0.6f);
-            s.frame.color = equipped ? frameEquipped : frameIdle;
-            s.number.color = unlocked ? Color.white : new Color(1, 1, 1, 0.3f);
+            s.frame.color = unlocked ? (equipped ? new Color(0.12f, 0.1f, 0.06f, 0.9f) : UIKit.PanelFill) : new Color(0.01f, 0.015f, 0.02f, 0.72f);
+            s.edge.color = equipped ? UIKit.Accent : unlocked ? UIKit.Edge : new Color(1f, 1f, 1f, 0.08f);
+            if (s.rim != null)
+                s.rim.color = equipped ? new Color(UIKit.Accent.r, UIKit.Accent.g, UIKit.Accent.b, 0.45f)
+                            : unlocked ? new Color(1f, 1f, 1f, 0.13f) : new Color(1f, 1f, 1f, 0.06f);
+            s.glow.color = new Color(UIKit.Accent.r, UIKit.Accent.g, UIKit.Accent.b, equipped ? 0.55f : 0f);
+            s.transform.localScale = Vector3.one * (equipped ? 1.06f : 1f);
+            s.number.color = equipped ? UIKit.Accent : unlocked ? UIKit.InkDim : new Color(1, 1, 1, 0.25f);
             s.count.text = unlocked && item != null && item.maxStack > 0 ? "x" + inventory.CountOf(item.id) : "";
         }
+
+        // Name of the equipped item pops up above the hotbar when it changes.
+        var eq = inventory.Equipped;
+        string id = eq != null ? eq.id : null;
+        if (id != _lastEquipped)
+        {
+            _lastEquipped = id;
+            if (eq != null) { _equippedName.text = eq.displayName.ToUpperInvariant(); _nameUntil = Time.time + 2.5f; }
+        }
+
+        // Oxygen canisters.
+        int cans = inventory.Canisters;
+        _canisterText.text = $"<b>{cans} / {inventory.maxCanisters}</b>     " +
+                             (cans > 0 ? $"Press {UIKit.Key("Q")} to use one: fills your tank and stops oxygen loss for 2 minutes."
+                                       : "None - blue canisters lie around the map. They don't need a hotbar slot.");
+        _canisterIcon.color = cans > 0 ? UIKit.Oxygen : UIKit.InkFaint;
+        RefreshBatteries();
 
         // Collectables list (only visible on the inventory screen).
         for (int i = _collectList.childCount - 1; i >= 0; i--)
@@ -209,24 +377,42 @@ public class InventoryUI : MonoBehaviour
         {
             var item = inventory.collectables[i];
             if (item == null) continue;
-            var entry = Rect("Collectable", _collectList);
-            entry.anchorMin = entry.anchorMax = entry.pivot = new Vector2(0f, 1f);
-            entry.anchoredPosition = new Vector2(i * 140, 0);
-            entry.sizeDelta = new Vector2(130, 110);
-            var box = Rect("IconBox", entry);
-            box.anchorMin = box.anchorMax = new Vector2(0.5f, 1f); box.pivot = new Vector2(0.5f, 1f);
-            box.anchoredPosition = Vector2.zero; box.sizeDelta = new Vector2(72, 72);
-            Img(box, new Color(1f, 0.82f, 0.45f, 0.18f));
-            var ic = Rect("Icon", box); Stretch(ic, 6);
-            var img = Img(ic, Color.white); img.sprite = IconFactory.For(item); img.preserveAspect = true;
-            var name = Txt("Name", entry, 15, TextAnchor.UpperCenter);
-            var nr = name.rectTransform; nr.anchorMin = nr.anchorMax = new Vector2(0.5f, 1f); nr.pivot = new Vector2(0.5f, 1f);
-            nr.anchoredPosition = new Vector2(0, -76); nr.sizeDelta = new Vector2(140, 36);
-            name.horizontalOverflow = HorizontalWrapMode.Wrap;
-            name.text = item.displayName;
-            if (!string.IsNullOrEmpty(item.description)) desc += item.displayName + ": " + item.description + "\n";
+            var entry = UIKit.Rect("Collectable", _collectList, new Vector2(0f, 1f), new Vector2(i * 150f, 0f), new Vector2(138f, 126f));
+            var box = UIKit.Rect("IconBox", entry, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(84f, 84f));
+            UIKit.Panel(box, new Color(1f, 0.71f, 0.28f, 0.12f), true, new Color(1f, 0.71f, 0.28f, 0.6f));
+            var ic = UIKit.Rect("Icon", box); UIKit.Stretch(ic, 12);
+            var img = UIKit.Img(ic, IconFactory.For(item), Color.white);
+            img.preserveAspect = true;
+            var name = UIKit.Text(entry, "Name", item.displayName.ToUpperInvariant(), 16f, UIKit.Ink, new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(150f, 36f), TextAlignmentOptions.Top, true);
+            name.textWrappingMode = TextWrappingModes.Normal;
+            if (!string.IsNullOrEmpty(item.description)) desc += $"<b>{item.displayName}:</b> {item.description}\n";
         }
         _description.text = desc;
+    }
+
+    void RefreshBatteries()
+    {
+        if (_chargeFill == null) return;
+        if (_nv == null)
+        {
+            _chargeFill.enabled = false;
+            SetText(_chargeText, "");
+            SetText(_chargeStatus, "");
+            return;
+        }
+        int n = _nv.Batteries;
+        int charge = Mathf.RoundToInt(_nv.Battery * 100f);
+        _batteryIcon.color = n > 1 || charge > 0 ? UIKit.NightVision : UIKit.InkFaint;
+
+        Color barColor = _nv.IsFlat ? UIKit.Danger : UIKit.NightVision;
+        float w = ChargeBarWidth * Mathf.Clamp01(_nv.Battery);
+        _chargeFill.enabled = w >= 1f;
+        _chargeFill.color = barColor;
+        _chargeFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(w, ChargeBarHeight), ChargeBarHeight);
+        SetText(_chargeText, $"{charge} / 100");
+        // Without Recharge When Off a part-used battery just waits (it doesn't charge back up).
+        SetText(_chargeStatus, _nv.IsOn ? "IN USE" : _nv.IsFlat ? "FLAT" : charge >= 100 ? "FULL" : _nv.rechargeWhenOff ? "CHARGING" : "OFF");
+        _chargeStatus.color = _nv.IsOn ? UIKit.NightVision : _nv.IsFlat ? UIKit.Danger : UIKit.InkDim;
     }
 
     void Update()
@@ -239,17 +425,25 @@ public class InventoryUI : MonoBehaviour
             else if (IsOpen && (kb.escapeKey.wasPressedThisFrame || blocked)) SetOpen(false);
         }
 
+        if (IsOpen && _tab == ObjectivesTab) RefreshObjectives();
+        if (IsOpen && _tab == InventoryTab) RefreshBatteries();
+
         // Crosshair while an item that wants one is equipped.
         var eq = inventory.Equipped;
         _crosshair.SetActive(eq != null && eq.showCrosshair && !IsOpen);
 
-        // Toast fade.
-        float a = Mathf.Clamp01((_toastUntil - Time.time) / 0.6f);
-        _toast.color = new Color(1f, 1f, 1f, a);
+        // Equipped-name pop-up.
+        float na = IsOpen ? 0f : Mathf.Clamp01((_nameUntil - Time.time) / 0.5f);
+        _equippedName.alpha = na;
 
-        // "Right-click: pick up ..." when looking at something you can pick up,
+        // Message box: fit to the text, fade out after a few seconds.
+        _toastFade.Show(Time.time < _toastUntil);
+        // (kept clear of the tutorial / objective card in the top-left corner)
+        UIKit.FitTopMessage(_toastBox, _toast, -86f, 70f, 50f, 1500f, ref _toastFitted);
+
+        // "[RMB] pick up ..." when looking at something you can pick up,
         // or "Move closer ..." when it's further away than the interactor's pickup range.
-        _hint.text = "";
+        string hint = "";
         bool holding = _interactor != null && _interactor.HeldBody != null;
         if (!IsOpen && _cam != null && !holding)
         {
@@ -266,21 +460,43 @@ public class InventoryUI : MonoBehaviour
                 var p = hit.collider.GetComponentInParent<ItemPickup>();
                 var f = hit.collider.GetComponentInParent<ShipGearFixture>();
                 var g = hit.collider.GetComponentInParent<Grabbable>();
-                if (p != null && p.item != null)
-                    _hint.text = (inRange ? "Right-click: pick up " : "Move closer to pick up ") + p.Label;
+                var nvb = hit.collider.GetComponentInParent<NightVisionBattery>();
+                if (nvb != null && !nvb.Taken)
+                    hint = inRange ? $"{UIKit.Key("RMB")}  {nvb.Hint}" : "MOVE CLOSER TO TAKE THE BATTERY";
+                else if (p != null && p.item != null)
+                    hint = inRange ? $"{UIKit.Key("RMB")}  PICK UP  <color=#{UIKit.AccentHex}>{p.Label}</color>" : $"MOVE CLOSER TO PICK UP  {p.Label}";
                 else if (f != null)
-                    _hint.text = inRange ? f.HintFor(inventory) : "Move closer";
+                    hint = inRange ? FormatHint(f.HintFor(inventory)) : "MOVE CLOSER";
                 else if (g != null && _interactor != null && g.GetComponent<Rigidbody>().mass <= _interactor.maxGrabMass)
-                    _hint.text = inRange ? "Right-click: pick up" : "Move closer to pick up";
+                    hint = inRange ? $"{UIKit.Key("RMB")}  PICK UP" : "MOVE CLOSER TO PICK UP";
             }
         }
+        else if (holding && !IsOpen)
+            hint = $"{UIKit.Key("LMB")} THROW   {UIKit.Key("RMB")} DROP   {UIKit.Key("R")} TURN";
+        if (hint.Length > 0)
+        {
+            _hint.text = hint;
+            _hintBox.sizeDelta = new Vector2(Mathf.Min(1200f, _hint.preferredWidth + 48f), 42f);
+        }
+        _hintFade.Show(hint.Length > 0);
+    }
+
+    // "Right-click: insert X" -> "[RMB]  INSERT X"
+    static string FormatHint(string s)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+        const string rc = "Right-click: ";
+        return s.StartsWith(rc) ? $"{UIKit.Key("RMB")}  {s.Substring(rc.Length).ToUpperInvariant()}" : s.ToUpperInvariant();
     }
 
     void SetOpen(bool open)
     {
         inventory.IsOpen = open;
-        _panel.SetActive(open);
+        if (open) _panel.SetActive(true);
+        _panelFade.Show(open, !open);
+        if (!open) _panel.SetActive(false);
         _hotbarLabel.SetActive(open);
+        _equippedName.gameObject.SetActive(!open);
         if (!open) OnSlotEndDrag();
         if (open)
         {
@@ -299,7 +515,7 @@ public class InventoryUI : MonoBehaviour
     void ShowToast(string message)
     {
         _toast.text = message;
-        _toastUntil = Time.time + 3f;
+        _toastUntil = Time.time + 3.5f;
     }
 
     // ------------------------------------------------------------------ slot events
@@ -335,45 +551,5 @@ public class InventoryUI : MonoBehaviour
         if (_dragFrom >= 0 && _dragFrom < _slots.Length) _slots[_dragFrom].icon.color = Color.white;
         _dragFrom = -1;
         if (_ghost != null) _ghost.gameObject.SetActive(false);
-    }
-
-    // ------------------------------------------------------------------ ui helpers
-    static RectTransform Rect(string name, Transform parent)
-    {
-        var go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        return (RectTransform)go.transform;
-    }
-
-    static void Stretch(RectTransform rt, float inset)
-    {
-        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
-        rt.offsetMin = new Vector2(inset, inset); rt.offsetMax = new Vector2(-inset, -inset);
-    }
-
-    static void Place(RectTransform rt, Vector2 topOffset, Vector2 size)
-    {
-        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
-        rt.pivot = new Vector2(0.5f, 1f);
-        rt.anchoredPosition = topOffset;
-        rt.sizeDelta = size;
-    }
-
-    static Image Img(RectTransform rt, Color c)
-    {
-        var img = rt.gameObject.AddComponent<Image>();
-        img.color = c;
-        img.raycastTarget = false;
-        return img;
-    }
-
-    Text Txt(string name, Transform parent, int size, TextAnchor anchor)
-    {
-        var rt = Rect(name, parent);
-        var t = rt.gameObject.AddComponent<Text>();
-        t.font = _font; t.fontSize = size; t.alignment = anchor; t.color = Color.white; t.raycastTarget = false;
-        t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
-        rt.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.6f);
-        return t;
     }
 }

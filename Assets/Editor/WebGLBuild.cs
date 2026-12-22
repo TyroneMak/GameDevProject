@@ -7,13 +7,6 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Tools > Build > WebGL for GitHub Pages: builds the game into Builds/WebGL, ready to publish as a static site.
-/// GitHub Pages can't send "Content-Encoding" headers, so the build is gzip-compressed with
-/// Decompression Fallback on (the loader unzips it in the browser), and a .nojekyll file is added.
-/// From the command line (another copy of the project, or with the Editor closed):
-///   Unity -batchmode -projectPath . -buildTarget WebGL -executeMethod WebGLBuild.BuildBatch -buildOutput Builds/WebGL -logFile build.log
-/// </summary>
 public static class WebGLBuild
 {
     public const string DefaultOutput = "Builds/WebGL";
@@ -25,7 +18,6 @@ public static class WebGLBuild
         if (report.summary.result == BuildResult.Succeeded) EditorUtility.RevealInFinder(Path.Combine(DefaultOutput, "index.html"));
     }
 
-    /// <summary>Batch-mode entry point. Exits with 0 on success, 1 on failure.</summary>
     public static void BuildBatch()
     {
         string output = DefaultOutput;
@@ -70,10 +62,6 @@ public static class WebGLBuild
     }
 }
 
-/// <summary>
-/// Leaves the old deactivated MassiveAliendGround slabs (1M-vertex meshes, replaced by the ground blocks)
-/// out of player builds. They stay in the scene in the Editor.
-/// </summary>
 class StripUnusedGroundFromBuild : IProcessSceneWithReport
 {
     public int callbackOrder => 0;

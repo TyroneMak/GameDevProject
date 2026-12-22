@@ -1,35 +1,26 @@
 using System.Runtime.InteropServices;
 using StarterAssets;
+using TMPro;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>
-/// Esc pauses the game and opens a small menu:
-///  - Resume (or Esc again) carries on.
-///  - Restart starts the whole game over from the beginning (respawn at the start, everything reset).
-/// In a web build the browser frees the mouse when you press Esc; that also opens the menu.
-/// Builds its own UI at runtime. Put on the Player.
-/// </summary>
 [DefaultExecutionOrder(-30)] // before Inventory/InventoryUI, so the Esc that closes the inventory doesn't also pause
 public class PauseMenu : MonoBehaviour
 {
-    /// <summary>True while the game is paused. Input scripts ignore keys and clicks while this is set.</summary>
     public static bool IsPaused { get; private set; }
 
     public Key pauseKey = Key.Escape;
-    public Color accent = new Color(0.3f, 0.9f, 1f, 1f);
 
     Inventory _inv;
     PlayerHealth _health;
     OxygenSystem _oxygen;
     StarterAssetsInputs _inputs;
     GameObject _root;
-    Font _font;
+    UIFade _fade;
+    GameObject _settingsPage, _controlsPage;
     float _timeScale = 1f;
     bool _hadLock;
     int _openedFrame = -1;
@@ -48,8 +39,7 @@ public class PauseMenu : MonoBehaviour
         _health = GetComponent<PlayerHealth>();
         _oxygen = GetComponent<OxygenSystem>();
         _inputs = GetComponent<StarterAssetsInputs>();
-        _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        EnsureEventSystem();
+        UIKit.EnsureEventSystem();
         Build();
         _root.SetActive(false);
     }
@@ -72,7 +62,12 @@ public class PauseMenu : MonoBehaviour
 
         if (IsPaused)
         {
-            if (esc && Time.frameCount != _openedFrame) Resume();
+            if (esc && Time.frameCount != _openedFrame)
+            {
+                // Esc on a sub-page goes back to the main menu first.
+                if (_settingsPage.activeSelf || _controlsPage.activeSelf) ShowPage(null);
+                else Resume();
+            }
             return;
         }
         if (Blocked) { _hadLock = false; return; }
@@ -102,7 +97,11 @@ public class PauseMenu : MonoBehaviour
         }
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+        ShowPage(null);
+        ShowHud(false);
         _root.SetActive(true);
+        _fade.Show(false, true);
+        _fade.Show(true);
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
     }
 
@@ -113,6 +112,7 @@ public class PauseMenu : MonoBehaviour
         Time.timeScale = _timeScale;
         AudioListener.pause = false;
         _root.SetActive(false);
+        ShowHud(true);
         if (_inputs != null)
         {
             _inputs.cursorInputForLook = true;
@@ -124,7 +124,18 @@ public class PauseMenu : MonoBehaviour
         _hadLock = false; // in a browser the lock can come back a moment later; don't read that as Esc
     }
 
-    /// <summary>Start the game over from the beginning.</summary>
+    // The HUD (gauges, hotbar, crosshair) would show through the menu's see-through column.
+    static readonly string[] HudCanvases = { "HUD", "InventoryCanvas", "CrosshairCanvas" };
+    static void ShowHud(bool visible)
+    {
+        foreach (var name in HudCanvases)
+        {
+            var go = GameObject.Find(name);
+            var c = go != null ? go.GetComponent<Canvas>() : null;
+            if (c != null) c.enabled = visible;
+        }
+    }
+
     public void RestartGame()
     {
         IsPaused = false;
@@ -135,106 +146,139 @@ public class PauseMenu : MonoBehaviour
         SceneManager.LoadScene(scene.buildIndex >= 0 ? scene.buildIndex : 0);
     }
 
-    // ------------------------------------------------------------------ ui
-    static void EnsureEventSystem()
+    void ReplayTutorial()
     {
-        if (FindFirstObjectByType<EventSystem>() != null) return;
-        new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+        Resume();
+        var tut = GetComponent<TutorialSystem>();
+        if (tut != null) tut.Replay();
     }
 
+    void ShowPage(GameObject page)
+    {
+        _settingsPage.SetActive(page == _settingsPage);
+        _controlsPage.SetActive(page == _controlsPage);
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+    }
+
+    // ------------------------------------------------------------------ ui
     void Build()
     {
-        _root = new GameObject("PauseCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        _root.transform.SetParent(transform, false);
-        var canvas = _root.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 500; // above the HUD and inventory
-        var scaler = _root.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 1f;
-        var root = (RectTransform)_root.transform;
+        var canvas = UIKit.Canvas("PauseCanvas", 500, transform, true); // above the HUD and inventory
+        _root = canvas.gameObject;
+        _root.AddComponent<CanvasGroup>();
+        _fade = _root.AddComponent<UIFade>();
+        _fade.speed = 8f;
+        _fade.interactiveWhenShown = true;
 
         // Dim the game and swallow clicks so they don't reach the HUD underneath.
-        var dim = Rect("Dim", root); Stretch(dim);
-        Img(dim, new Color(0.01f, 0.02f, 0.04f, 0.7f)).raycastTarget = true;
+        var dim = UIKit.Rect("Dim", canvas); UIKit.Stretch(dim);
+        UIKit.Img(dim, null, new Color(0.005f, 0.01f, 0.02f, 0.55f)).raycastTarget = true;
+        var vig = UIKit.Rect("Vignette", canvas); UIKit.Stretch(vig);
+        UIKit.Img(vig, UIKit.Vignette, new Color(0f, 0f, 0f, 0.8f));
 
-        var frame = Rect("Frame", root);
-        frame.sizeDelta = new Vector2(524, 384);
-        Img(frame, new Color(accent.r, accent.g, accent.b, 0.35f));
-        var panel = Rect("Panel", frame);
-        panel.sizeDelta = new Vector2(520, 380);
-        Img(panel, new Color(0.04f, 0.06f, 0.09f, 0.95f));
+        // Left column.
+        var side = UIKit.Rect("Side", canvas);
+        side.anchorMin = new Vector2(0f, 0f); side.anchorMax = new Vector2(0f, 1f);
+        side.pivot = new Vector2(0f, 0.5f);
+        side.anchoredPosition = Vector2.zero; side.sizeDelta = new Vector2(600f, 0f);
+        UIKit.Img(side, null, new Color(0.015f, 0.025f, 0.035f, 0.9f));
+        var edge = UIKit.Rect("Edge", side);
+        edge.anchorMin = new Vector2(1f, 0f); edge.anchorMax = new Vector2(1f, 1f);
+        edge.pivot = new Vector2(1f, 0.5f); edge.sizeDelta = new Vector2(2f, 0f); edge.anchoredPosition = Vector2.zero;
+        UIKit.Img(edge, null, new Color(1f, 1f, 1f, 0.12f));
 
-        var title = Txt("Title", panel, 46, TextAnchor.MiddleCenter, new Vector2(0, 130), new Vector2(480, 60));
-        title.text = "PAUSED";
-        title.fontStyle = FontStyle.Bold;
+        var title = UIKit.Text(side, "Title", "PAUSED", 78f, UIKit.Ink, new Vector2(0f, 1f), new Vector2(84f, -120f), new Vector2(480f, 90f), TextAlignmentOptions.TopLeft, true);
+        title.characterSpacing = 16f;
+        var line = UIKit.Rect("Line", side, new Vector2(0f, 1f), new Vector2(86f, -222f), new Vector2(120f, 3f));
+        UIKit.Img(line, null, UIKit.Accent);
+        UIKit.Text(side, "Subtitle", "STRANDED  ·  ALIEN SURFACE", 19f, UIKit.InkFaint, new Vector2(0f, 1f), new Vector2(86f, -240f), new Vector2(480f, 26f), TextAlignmentOptions.TopLeft, true)
+            .characterSpacing = 6f;
 
-        Button("Resume", panel, new Vector2(0, 38), Resume, true);
-        Button("Restart", panel, new Vector2(0, -46), RestartGame, false);
+        var list = UIKit.Rect("Buttons", side, new Vector2(0f, 1f), new Vector2(70f, -320f), new Vector2(440f, 360f));
+        var layout = list.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.spacing = 14f;
+        layout.childControlWidth = true; layout.childControlHeight = false;
+        layout.childForceExpandWidth = true; layout.childForceExpandHeight = false;
+        UIKit.Button(list, "Resume", Resume, new Vector2(440f, 66f), true);
+        UIKit.Button(list, "Settings", () => ShowPage(_settingsPage.activeSelf ? null : _settingsPage), new Vector2(440f, 66f));
+        UIKit.Button(list, "Controls", () => ShowPage(_controlsPage.activeSelf ? null : _controlsPage), new Vector2(440f, 66f));
+        UIKit.Button(list, "Restart", RestartGame, new Vector2(440f, 66f));
 
-        var note = Txt("Note", panel, 17, TextAnchor.MiddleCenter, new Vector2(0, -108), new Vector2(480, 24));
-        note.text = "Restart starts the game over from the beginning.";
-        note.color = new Color(1f, 1f, 1f, 0.55f);
-        var hint = Txt("Hint", panel, 16, TextAnchor.MiddleCenter, new Vector2(0, -158), new Vector2(480, 24));
-        hint.text = "Esc  -  resume";
-        hint.color = new Color(1f, 1f, 1f, 0.4f);
+        UIKit.Text(side, "Note", "Restart starts the game over from the beginning.", 18f, UIKit.InkFaint, new Vector2(0f, 0f), new Vector2(86f, 110f), new Vector2(480f, 26f), TextAlignmentOptions.BottomLeft);
+        UIKit.Text(side, "Hint", UIKit.Key("Esc") + "  RESUME", 20f, UIKit.InkDim, new Vector2(0f, 0f), new Vector2(86f, 64f), new Vector2(480f, 28f), TextAlignmentOptions.BottomLeft, true)
+            .characterSpacing = 4f;
+
+        _settingsPage = BuildSettings(canvas);
+        _controlsPage = BuildControls(canvas);
     }
 
-    void Button(string label, RectTransform parent, Vector2 pos, UnityAction onClick, bool primary)
+    RectTransform Page(RectTransform canvas, string name, string heading, float height)
     {
-        var rt = Rect(label + " Button", parent);
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = new Vector2(320, 64);
-        var img = rt.gameObject.AddComponent<Image>();
-        img.color = Color.white;
-        var b = rt.gameObject.AddComponent<Button>();
-        b.targetGraphic = img;
-        var cb = b.colors;
-        cb.normalColor = primary ? new Color(0.1f, 0.3f, 0.38f, 1f) : new Color(0.12f, 0.15f, 0.2f, 1f);
-        cb.highlightedColor = primary ? new Color(0.18f, 0.5f, 0.62f, 1f) : new Color(0.22f, 0.27f, 0.35f, 1f);
-        cb.pressedColor = accent;
-        cb.selectedColor = cb.normalColor;
-        cb.fadeDuration = 0.08f;
-        b.colors = cb;
-        b.onClick.AddListener(onClick);
-        var t = Txt("Label", rt, 26, TextAnchor.MiddleCenter, Vector2.zero, Vector2.zero);
-        Stretch(t.rectTransform);
-        t.text = label;
+        var page = UIKit.Rect(name, canvas, new Vector2(0.5f, 0.5f), new Vector2(300f, 0f), new Vector2(820f, height));
+        UIKit.Panel(page, new Color(0.02f, 0.035f, 0.05f, 0.92f));
+        var h = UIKit.Text(page, "Heading", heading, 40f, UIKit.Ink, new Vector2(0f, 1f), new Vector2(50f, -34f), new Vector2(700f, 48f), TextAlignmentOptions.TopLeft, true);
+        h.characterSpacing = 12f;
+        var line = UIKit.Rect("Line", page, new Vector2(0f, 1f), new Vector2(52f, -90f), new Vector2(90f, 3f));
+        UIKit.Img(line, null, UIKit.Accent);
+        return page;
     }
 
-    static RectTransform Rect(string name, Transform parent)
+    GameObject BuildSettings(RectTransform canvas)
     {
-        var go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        var rt = (RectTransform)go.transform;
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-        return rt;
+        var page = Page(canvas, "Settings Page", "SETTINGS", 720f);
+        var body = UIKit.Rect("Body", page, new Vector2(0f, 1f), new Vector2(50f, -120f), new Vector2(720f, 560f));
+        var layout = body.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.spacing = 22f;
+        layout.childControlWidth = false; layout.childControlHeight = false;
+        layout.childForceExpandWidth = false; layout.childForceExpandHeight = false;
+
+        UIKit.Slider(body, "Field of view", GameSettings.MinFov, GameSettings.MaxFov, GameSettings.Fov, true,
+            v => $"{v:0}°", v => GameSettings.Fov = v, 720f);
+        UIKit.Slider(body, "Mouse sensitivity", 0.2f, 3f, GameSettings.Sensitivity, false,
+            v => $"{v:0.00}x", v => GameSettings.Sensitivity = v, 720f);
+        UIKit.Selector(body, "Graphics", GameSettings.QualityNames, GameSettings.Quality, i => GameSettings.Quality = i, 720f);
+        var note = UIKit.Text(body, "Graphics Note", "Pick PERFORMANCE if the game stutters (it's the default in the web version).", 18f, UIKit.InkFaint, TextAlignmentOptions.TopLeft);
+        note.rectTransform.sizeDelta = new Vector2(720f, 24f);
+        UIKit.Selector(body, "Show FPS", new[] { "OFF", "ON" }, GameSettings.ShowFps ? 1 : 0, i => GameSettings.ShowFps = i == 1, 720f);
+        var tut = UIKit.Button(body, "Replay tutorial", ReplayTutorial, new Vector2(360f, 58f));
+        tut.GetComponentInChildren<TextMeshProUGUI>().fontSize = 24f;
+
+        page.gameObject.SetActive(false);
+        return page.gameObject;
     }
 
-    static void Stretch(RectTransform rt)
+    GameObject BuildControls(RectTransform canvas)
     {
-        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
-        rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
-    }
-
-    static Image Img(RectTransform rt, Color c)
-    {
-        var img = rt.gameObject.AddComponent<Image>();
-        img.color = c;
-        img.raycastTarget = false;
-        return img;
-    }
-
-    Text Txt(string name, Transform parent, int size, TextAnchor anchor, Vector2 pos, Vector2 box)
-    {
-        var rt = Rect(name, parent);
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = box;
-        var t = rt.gameObject.AddComponent<Text>();
-        t.font = _font; t.fontSize = size; t.alignment = anchor; t.color = Color.white; t.raycastTarget = false;
-        t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
-        rt.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.6f);
-        return t;
+        var page = Page(canvas, "Controls Page", "CONTROLS", 840f);
+        string[,] rows =
+        {
+            { "W A S D", "Move" },
+            { "Mouse", "Look around" },
+            { "Shift", "Sprint (uses stamina; oxygen drains faster)" },
+            { "Space", "Jump" },
+            { "C", "Crouch on / off - Space or Shift also stands you up" },
+            { "F", "Flashlight on / off - the creatures see your light" },
+            { "N", "Night vision - batteries don't recharge; spares are in the ship's entrance" },
+            { "RMB / E", "Pick up / drop, collect items, use the ship socket" },
+            { "Hold RMB", "Push or pull something too heavy to lift" },
+            { "LMB", "Throw what you hold, fire the blaster, throw a grenade" },
+            { "R", "Turn a mirror or held object 45°" },
+            { "1  2  3", "Equip a hotbar slot" },
+            { "Q", "Use an oxygen canister" },
+            { "Tab", "Inventory and objectives (click the tabs at the top)" },
+            { "H", "Show / hide puzzle clues" },
+            { "Esc", "Pause menu" },
+        };
+        for (int i = 0; i < rows.GetLength(0); i++)
+        {
+            float y = -122f - i * 42f;
+            var key = UIKit.Rect("Key " + i, page, new Vector2(0f, 1f), new Vector2(50f, y), new Vector2(150f, 34f));
+            UIKit.Panel(key, new Color(1f, 0.71f, 0.28f, 0.1f), true, new Color(1f, 0.71f, 0.28f, 0.45f), 3f);
+            var kt = UIKit.Text(key, "Text", rows[i, 0], 20f, UIKit.Accent, TextAlignmentOptions.Center, true);
+            UIKit.Stretch(kt.rectTransform);
+            UIKit.Text(page, "Action " + i, rows[i, 1], 21f, UIKit.Ink, new Vector2(0f, 1f), new Vector2(222f, y - 2f), new Vector2(560f, 34f), TextAlignmentOptions.Left);
+        }
+        page.gameObject.SetActive(false);
+        return page.gameObject;
     }
 }

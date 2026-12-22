@@ -1,9 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Builds a grenade out of simple shapes: egg-shaped body with a glowing band, fuse cap, spoon lever and pin ring.
-/// Used for the one in your hand, the thrown one and the ones in the pickup crate.
-/// </summary>
 public static class GrenadeModel
 {
     static Material _body, _metal, _glow;
@@ -12,10 +8,6 @@ public static class GrenadeModel
     public static Material DefaultMetal { get { EnsureMaterials(); return _metal; } }
     public static Material DefaultGlow { get { EnsureMaterials(); return _glow; } }
 
-    /// <summary>
-    /// Creates the model under parent, standing upright (+Y). size = body width in the parent's units.
-    /// Materials left null use built-in defaults. pinRing is the part that comes off when the pin is pulled.
-    /// </summary>
     public static Transform Create(Transform parent, float size, out Transform pinRing,
                                    Material body = null, Material metal = null, Material glow = null)
     {

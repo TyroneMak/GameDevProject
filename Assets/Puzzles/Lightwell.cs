@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.Events;
 
-/// <summary>Opens the well lid and switches on its rewards once every receiver is lit at the same time.</summary>
 public class Lightwell : MonoBehaviour
 {
     public BeamReceiver[] receivers;

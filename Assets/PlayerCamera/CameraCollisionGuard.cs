@@ -1,11 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Stops the camera from ending up inside walls, boxes and other objects (e.g. when pushing a cube).
-/// Each frame it checks the line from the player's centre to where the camera wants to be and,
-/// if something is in the way, moves the camera back just far enough to stay clear of it.
-/// Put it on the camera.
-/// </summary>
 [DefaultExecutionOrder(90)] // after the controller has positioned/rotated the camera
 public class CameraCollisionGuard : MonoBehaviour
 {

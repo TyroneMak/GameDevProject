@@ -3,31 +3,50 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// The player's inventory: a 3-slot hotbar (equip with 1/2/3) and a separate list of collectables.
-/// Slots start locked; picking up an item with "unlocks hotbar slots" opens more.
-/// </summary>
 [DefaultExecutionOrder(-20)]
 public class Inventory : MonoBehaviour
 {
     public const int HotbarSize = 3;
 
-    [Range(0, HotbarSize)] public int unlockedSlots = 1;
+    [Header("Oxygen canisters")]
+    [Min(1)] public int maxCanisters = 3;
+    public Key useCanisterKey = Key.Q;
+    public int Canisters { get; private set; }
+    InventoryItem _canisterItem;
+
+    public static bool IsCanister(InventoryItem item) => item != null && item.oxygenBoostSeconds > 0f && !item.collectable;
+
+    public bool UseCanister()
+    {
+        if (Canisters <= 0 || _canisterItem == null)
+        {
+            Notify("No oxygen canisters - look for blue canisters around the map");
+            return false;
+        }
+        var oxygen = GetComponent<OxygenSystem>();
+        if (oxygen != null && oxygen.IsDepleted) return false;
+        var health = GetComponent<PlayerHealth>();
+        if (health != null && health.IsDead) return false;
+        Canisters--;
+        Used?.Invoke(_canisterItem);
+        Changed?.Invoke();
+        return true;
+    }
+
+    [Range(0, HotbarSize)] public int unlockedSlots = HotbarSize;
     public InventoryItem[] hotbar = new InventoryItem[HotbarSize];
     public List<InventoryItem> collectables = new List<InventoryItem>();
-    [Tooltip("Slot equipped when the game starts (-1 = nothing). The torch starts in slot 1 and in your hand.")]
-    public int startEquippedSlot = 0;
+    [Tooltip("Slot equipped when the game starts (-1 = nothing). The hotbar starts empty: the flashlight isn't a hotbar item (F works at any time).")]
+    public int startEquippedSlot = -1;
 
     public int EquippedSlot { get; private set; } = -1;
     public InventoryItem Equipped => EquippedSlot >= 0 ? hotbar[EquippedSlot] : null;
-    /// <summary>True while the inventory screen is open (set by InventoryUI).</summary>
     public bool IsOpen { get; set; }
 
     readonly Dictionary<string, int> _counts = new Dictionary<string, int>();
 
     public event Action Changed;
     public event Action<string> Message;
-    /// <summary>Fired when a consumable item is used from the hotbar.</summary>
     public event Action<InventoryItem> Used;
 
     static readonly Key[] SlotKeys = { Key.Digit1, Key.Digit2, Key.Digit3 };
@@ -38,7 +57,6 @@ public class Inventory : MonoBehaviour
         if (IsUnlocked(startEquippedSlot) && hotbar[startEquippedSlot] != null) EquippedSlot = startEquippedSlot;
     }
 
-    /// <summary>Equip the hotbar item with this id (does nothing if you don't have it).</summary>
     public void EquipById(string id)
     {
         for (int i = 0; i < unlockedSlots; i++)
@@ -49,7 +67,6 @@ public class Inventory : MonoBehaviour
             }
     }
 
-    /// <summary>Remove a collectable (e.g. a ship part once it's installed).</summary>
     public bool RemoveCollectable(string id)
     {
         int i = collectables.FindIndex(c => c != null && c.id == id);
@@ -67,20 +84,14 @@ public class Inventory : MonoBehaviour
 
     public bool IsUnlocked(int slot) => slot >= 0 && slot < unlockedSlots;
 
-    /// <summary>Hotbar slot holding the item with this id, or -1.</summary>
     public int SlotOf(string id)
     {
         for (int i = 0; i < hotbar.Length; i++) if (hotbar[i] != null && hotbar[i].id == id) return i;
         return -1;
     }
 
-    /// <summary>How many of a stacked item (e.g. grenades) you're carrying.</summary>
     public int CountOf(string id) => id != null && _counts.TryGetValue(id, out int n) ? n : 0;
 
-    /// <summary>
-    /// Pick up some of a stacked item (Max Stack > 0). The first time it takes a free hotbar slot.
-    /// Returns how many were taken: 0 if you're already carrying the maximum or the hotbar has no room.
-    /// </summary>
     public int AddStack(InventoryItem item, int amount)
     {
         if (item == null || amount <= 0) return 0;
@@ -102,7 +113,6 @@ public class Inventory : MonoBehaviour
         return take;
     }
 
-    /// <summary>Use up one of a stacked item. Returns false if you have none.</summary>
     public bool UseOne(string id, bool removeWhenEmpty = true)
     {
         int have = CountOf(id);
@@ -113,7 +123,6 @@ public class Inventory : MonoBehaviour
         return true;
     }
 
-    /// <summary>Take an item out of the hotbar (unequipping it if it was in your hand).</summary>
     public void RemoveFromHotbar(string id)
     {
         int slot = SlotOf(id);
@@ -137,6 +146,20 @@ public class Inventory : MonoBehaviour
         {
             collectables.Add(item);
             Notify($"Collected: {item.displayName}  (Tab to view)");
+            return true;
+        }
+
+        if (IsCanister(item))
+        {
+            if (Canisters >= maxCanisters)
+            {
+                Notify($"You can't carry more {item.displayName}s ({Canisters}/{maxCanisters}) - press Q to use one");
+                return false;
+            }
+            Canisters++;
+            _canisterItem = item;
+            Notify($"Picked up {item.displayName} ({Canisters}/{maxCanisters}). Press Q to use it." +
+                   (unlocked ? $"  {unlockedSlots} hotbar slots unlocked." : ""));
             return true;
         }
 
@@ -169,7 +192,6 @@ public class Inventory : MonoBehaviour
         Changed?.Invoke();
     }
 
-    /// <summary>Equip the item in this slot, or put it away if it's already equipped. Consumables are used up instead.</summary>
     public void ToggleEquip(int slot)
     {
         if (!IsUnlocked(slot) || hotbar[slot] == null) return;
@@ -198,5 +220,6 @@ public class Inventory : MonoBehaviour
         if (kb == null || PauseMenu.IsPaused) return;
         for (int i = 0; i < SlotKeys.Length; i++)
             if (kb[SlotKeys[i]].wasPressedThisFrame) ToggleEquip(i);
+        if (kb[useCanisterKey].wasPressedThisFrame && !IsOpen) UseCanister();
     }
 }

@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: OxygenBoost
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItem
   id: oxygen_boost
-  displayName: Oxygen Boost
-  description: 'Press its slot number to use: refills your oxygen and stops it draining
-    for 2 minutes.'
+  displayName: Oxygen Canister
+  description: 'Press Q to use: refills your oxygen and stops it draining for 2 minutes.
+    Canisters don''t take a hotbar slot; you can carry 3.'
   collectable: 0
   unlocksHotbarSlots: 2
   showCrosshair: 0

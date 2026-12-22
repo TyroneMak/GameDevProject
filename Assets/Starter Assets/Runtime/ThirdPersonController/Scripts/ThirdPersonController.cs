@@ -75,6 +75,16 @@ namespace StarterAssets
         [Tooltip("For locking the camera position on all axis")]
         public bool LockCameraPosition = false;
 
+        // A ladder (ShipLadder)
+        // can take over movement. While this is true, walking, jumping and gravity pause; looking around still works.
+        [HideInInspector] public bool ExternalControl;
+
+        public void ClearVerticalVelocity() { _verticalVelocity = 0f; }
+
+        // Crouching (PlayerCrouch) slows you down through this multiplier.
+        // It is kept apart from MoveSpeed/SprintSpeed because ObjectInteractor saves and restores those while dragging.
+        [HideInInspector] public float SpeedMultiplier = 1f;
+
         // cinemachine
         private float _cinemachineTargetYaw;
         private float _cinemachineTargetPitch;
@@ -156,6 +166,9 @@ namespace StarterAssets
         {
             _hasAnimator = TryGetComponent(out _animator);
 
+            // A ladder is moving the player.
+            if (ExternalControl) { GroundedCheck(); return; }
+
             JumpAndGravity();
             GroundedCheck();
             Move();
@@ -220,6 +233,7 @@ namespace StarterAssets
         {
             // set target speed based on move speed, sprint speed and if sprint is pressed
             float targetSpeed = _input.sprint ? SprintSpeed : MoveSpeed;
+            targetSpeed *= SpeedMultiplier; // game change: crouch (see SpeedMultiplier)
 
             // a simplistic acceleration and deceleration designed to be easy to remove, replace, or iterate upon
 
@@ -231,6 +245,10 @@ namespace StarterAssets
             float currentHorizontalSpeed = new Vector3(_controller.velocity.x, 0.0f, _controller.velocity.z).magnitude;
 
             float speedOffset = 0.1f;
+            // Never count more speed than we moved ourselves. A shove (a creature bumping into
+            // you, the hit knockback) used to be read back as the player's own speed and turned into a long
+            // slide in the facing direction - about 0.8 units per bite at this small scale.
+            currentHorizontalSpeed = Mathf.Min(currentHorizontalSpeed, _speed + speedOffset);
             float inputMagnitude = _input.analogMovement ? _input.move.magnitude : 1f;
 
             // accelerate or decelerate to target speed
@@ -273,8 +291,12 @@ namespace StarterAssets
             Vector3 targetDirection = Quaternion.Euler(0.0f, _targetRotation, 0.0f) * Vector3.forward;
 
             // move the player
-            _controller.Move(targetDirection.normalized * (_speed * Time.deltaTime) +
+            CollisionFlags hit = _controller.Move(targetDirection.normalized * (_speed * Time.deltaTime) +
                              new Vector3(0.0f, _verticalVelocity, 0.0f) * Time.deltaTime);
+
+            // When the head
+            // touches a ceiling, stop rising instead of sticking to it until gravity wins.
+            if ((hit & CollisionFlags.Above) != 0 && _verticalVelocity > 0f) _verticalVelocity = 0f;
 
             // update animator if using character
             if (_hasAnimator)
@@ -282,6 +304,22 @@ namespace StarterAssets
                 _animator.SetFloat(_animIDSpeed, _animationBlend);
                 _animator.SetFloat(_animIDMotionSpeed, inputMagnitude);
             }
+        }
+
+        private float HeadroomAbove()
+        {
+            float scale = transform.lossyScale.y;
+            float radius = _controller.radius * scale;
+            float half = Mathf.Max(_controller.height * 0.5f * scale, radius);
+            Vector3 top = transform.TransformPoint(_controller.center) + Vector3.up * (half - radius);
+            float room = JumpHeight;
+            foreach (var h in Physics.SphereCastAll(top, radius * 0.95f, Vector3.up, JumpHeight + radius,
+                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (h.distance <= 0f || h.transform.IsChildOf(transform)) continue;
+                room = Mathf.Min(room, h.distance - radius * 0.05f - _controller.skinWidth * scale * 2f);
+            }
+            return Mathf.Max(0f, room);
         }
 
         private void JumpAndGravity()
@@ -308,7 +346,10 @@ namespace StarterAssets
                 if (_input.jump && _jumpTimeoutDelta <= 0.0f)
                 {
                     // the square root of H * -2 * G = how much velocity needed to reach desired height
-                    _verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
+                    // Under a low ceiling (inside the ship) the
+                    // jump only goes as high as there is room, so the player doesn't hit their head.
+                    float jumpHeight = Mathf.Min(JumpHeight, HeadroomAbove());
+                    _verticalVelocity = Mathf.Sqrt(Mathf.Max(0f, jumpHeight) * -2f * Gravity);
 
                     // One press = one jump: use up the input and restart the cooldown so the jump can't be
                     // re-applied while we're still touching the ground on the way up.

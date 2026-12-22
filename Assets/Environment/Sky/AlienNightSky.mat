@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AlienNightSky
+  m_Shader: {fileID: 4800000, guid: ddd4b5bfe9dc34581b808a0845e9d9b0, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _DayTex:
+        m_Texture: {fileID: 2800000, guid: 088c971587ff34aebb7c18ba0623bf52, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NebulaTex:
+        m_Texture: {fileID: 2800000, guid: 9bb5a2a32c65d403b839edf7986a1939, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AuroraSpeed: 1
+    - _AuroraStrength: 0.5
+    - _AuroraWidth: 26
+    - _BandWidth: 0.22
+    - _BoltRate: 1
+    - _BoltWidth: 30
+    - _ClearSky: 0.03
+    - _Day: 0
+    - _Exposure: 0.56
+    - _ForceBolt: 0
+    - _PlanetRadius: 8
+    - _RingInner: 1.35
+    - _RingOuter: 2.3
+    - _StarBrightness: 1.1
+    - _StarDensity: 0.6
+    - _SunSize: 1.4
+    - _Veil: 0.3
+    m_Colors:
+    - _AuroraColorA: {r: 0.3, g: 0.95, b: 0.6, a: 1}
+    - _AuroraColorB: {r: 0.5, g: 0.3, b: 0.9, a: 1}
+    - _AuroraDir: {r: 0.89879405, g: 0, b: 0.43837115, a: 0}
+    - _BandNormal: {r: -0.1811898, g: -0.40505636, b: 0.8961583, a: 0}
+    - _BoltColor: {r: 0.85, g: 0.8, b: 1, a: 1}
+    - _BoltDir: {r: 0.70710677, g: 0, b: 0.70710677, a: 0}
+    - _BoltGlow: {r: 0.6, g: 0.4, b: 1, a: 1}
+    - _BreakDir: {r: 0.81694937, g: -0.4651537, b: 0.34091908, a: 0}
+    - _CoreGlow: {r: 0.35, g: 0.9, b: 0.8, a: 1}
+    - _DawnColor: {r: 1, g: 0.5, b: 0.32, a: 1}
+    - _DayGroundColor: {r: 0.25, g: 0.3, b: 0.33, a: 1}
+    - _GroundColor: {r: 0.03, g: 0.04, b: 0.08, a: 1}
+    - _LightDir: {r: -0.22075173, g: 0.08030204, b: -0.97201866, a: 0}
+    - _Moon1: {r: -0.15242507, g: 0.22495104, b: 0.962374, a: 1.3}
+    - _Moon2: {r: 0.41193414, g: 0.34202012, b: 0.8445901, a: 0.85}
+    - _MoonColor: {r: 0.72, g: 0.72, b: 0.75, a: 1}
+    - _PlanetColorA: {r: 0.62, g: 0.63, b: 0.62, a: 1}
+    - _PlanetColorB: {r: 0.36, g: 0.37, b: 0.38, a: 1}
+    - _PlanetColorC: {r: 0.6, g: 0.41999996, b: 0.29999998, a: 1}
+    - _PlanetDir: {r: -0.3715724, g: 0.40673664, b: 0.8345653, a: 0}
+    - _RingColor: {r: 0.62, g: 0.62, b: 0.6, a: 1}
+    - _RingNormal: {r: 0.062609464, g: 0.76864064, b: -0.63660955, a: 0}
+    - _SunColor: {r: 1, g: 0.95, b: 0.85, a: 1}
+    - _SunDir: {r: -0.00000005619428, g: 0.76604444, b: -0.64278764, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

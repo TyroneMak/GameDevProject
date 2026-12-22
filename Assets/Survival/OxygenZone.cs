@@ -1,17 +1,18 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// A circular area that refills the player's oxygen. Drawn in the game as a blue outline
-/// (plus an optional faint fill) that hugs the ground. Change Radius in the Inspector or drag
-/// the object to move it; the circle updates live in the editor.
-/// </summary>
 [ExecuteAlways]
 public class OxygenZone : MonoBehaviour
 {
     public static readonly List<OxygenZone> Active = new List<OxygenZone>();
 
+    public enum Shape { Circle, Box }
+
     [Header("Area")]
+    [Tooltip("Circle: a round area drawn on the ground. Box: an invisible box (Box Size), e.g. the inside of the ship.")]
+    public Shape shape = Shape.Circle;
+    [Tooltip("Box only: the size of the box in this object's own space, centred on it.")]
+    public Vector3 boxSize = Vector3.one;
     [Min(0.01f)] public float radius = 1.5f;
     [Tooltip("Only the player's horizontal distance counts; this limits how far above/below they can be.")]
     public float heightRange = 2f;
@@ -42,6 +43,11 @@ public class OxygenZone : MonoBehaviour
 
     public bool Contains(Vector3 worldPos)
     {
+        if (shape == Shape.Box)
+        {
+            Vector3 p = transform.InverseTransformPoint(worldPos), h = boxSize * 0.5f;
+            return Mathf.Abs(p.x) <= h.x && Mathf.Abs(p.y) <= h.y && Mathf.Abs(p.z) <= h.z;
+        }
         Vector3 d = worldPos - transform.position;
         if (Mathf.Abs(d.y) > heightRange) return false;
         d.y = 0f;
@@ -67,6 +73,13 @@ public class OxygenZone : MonoBehaviour
 
     void Update()
     {
+        if (shape == Shape.Box)
+        {
+            // Nothing is drawn for a box.
+            if (_line != null) DestroySafe(_line.gameObject);
+            if (_fill != null) DestroySafe(_fill.gameObject);
+            return;
+        }
         if (transform.position != _lastPos || !Mathf.Approximately(radius, _lastRadius)) _dirty = true;
         if (_dirty) Rebuild();
 
@@ -199,6 +212,13 @@ public class OxygenZone : MonoBehaviour
     void OnDrawGizmos()
     {
         Gizmos.color = outlineColor;
+        if (shape == Shape.Box)
+        {
+            Gizmos.matrix = transform.localToWorldMatrix;
+            Gizmos.DrawWireCube(Vector3.zero, boxSize);
+            Gizmos.matrix = Matrix4x4.identity;
+            return;
+        }
         const int n = 64;
         Vector3 prev = transform.position + new Vector3(radius, 0f, 0f);
         for (int i = 1; i <= n; i++)

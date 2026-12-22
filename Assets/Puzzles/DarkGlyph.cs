@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Glow-in-the-dark marking: only visible while the player's flashlight is OFF.</summary>
 public class DarkGlyph : MonoBehaviour
 {
     public Color color = new Color(0.4f, 1f, 0.7f, 0.9f);

@@ -1,9 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// A spot on the ground that locks a matching SnapItem in place when it's pushed/dropped close enough.
-/// Rotatable sockets let the player turn the item in steps (see MirrorRotateInput).
-/// </summary>
 public class SnapSocket : MonoBehaviour
 {
     [Tooltip("SnapItem.kind this socket takes.")]

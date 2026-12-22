@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>An item lying in the world. Right-click it (or E) to put it in your inventory. Slowly spins and bobs.</summary>
 public class ItemPickup : MonoBehaviour
 {
     public InventoryItem item;
@@ -25,7 +24,6 @@ public class ItemPickup : MonoBehaviour
         visual.localPosition = _base + Vector3.up * Mathf.Sin(Time.time * 2f) * bobHeight;
     }
 
-    /// <summary>What the "pick up" hint calls it, e.g. "Grenade x5".</summary>
     public string Label => item == null ? "" : item.maxStack > 0 ? $"{item.displayName} x{amount}" : item.displayName;
 
     public bool Collect(GameObject player)

@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.Events;
 
-/// <summary>Opens a gate (and switches on rewards) once every pressure plate has the right weight.</summary>
 public class PlateGroup : MonoBehaviour
 {
     public PressurePlate[] plates;

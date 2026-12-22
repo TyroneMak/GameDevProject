@@ -1,10 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// R turns a mirror 45°: the one you're holding, or the one you're looking at on a socket. Put on the Player.
-/// A held mirror keeps its angle when you drop it on a socket.
-/// </summary>
 public class MirrorRotateInput : MonoBehaviour
 {
     public Camera aimCamera;

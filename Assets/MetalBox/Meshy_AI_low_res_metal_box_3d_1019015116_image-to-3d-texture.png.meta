@@ -1,5 +1,7 @@
 fileFormatVersion: 2
 guid: bb5ca18e0265947279360c67bc519dd6
+labels:
+- AIGenerated
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}

@@ -1,10 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// <summary>
-/// The bang of a grenade: fireball, flash of light, sparks, smoke/dust and a synthesized boom.
-/// Purely visual (damage is done by Grenade). Removes itself when it's over.
-/// </summary>
 public class GrenadeExplosion : MonoBehaviour
 {
     const float Life = 1.6f;
@@ -169,7 +165,6 @@ public class GrenadeExplosion : MonoBehaviour
         MakeFade(_fade);
     }
 
-    /// <summary>Turns a URP Unlit material into an alpha-blended one.</summary>
     public static void MakeFade(Material m)
     {
         m.SetFloat("_Surface", 1f);

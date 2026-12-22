@@ -1,9 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Ship interior power. The lights come on when the ship part (gear) is put into the wall fixture
-/// (ShipGearFixture). Lights don't cast shadows, so the interior stays cheap to render.
-/// </summary>
 public class ShipPower : MonoBehaviour
 {
     public string requiredItemId = "ship_gear";

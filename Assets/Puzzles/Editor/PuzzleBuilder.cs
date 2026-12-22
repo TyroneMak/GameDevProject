@@ -2,10 +2,6 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-/// <summary>
-/// Tools > Puzzles > Build ... : places the two puzzles (greybox shapes) on Alien Ground 2 and 3.
-/// Re-running a build replaces that puzzle. Everything is placed on the ground found by raycast.
-/// </summary>
 public static class PuzzleBuilder
 {
     const string MatDir = "Assets/Puzzles/Materials";
@@ -16,7 +12,7 @@ public static class PuzzleBuilder
     static Vector2 _c;
 
     // ======================================================================
-    // Puzzle 2 - The Weighing Gate (Alien Ground 3)
+    // Puzzle 1 - The Weighing Gate (Alien Ground 3): the first mission, its cache holds the Power Gear
     // ======================================================================
     [MenuItem("Tools/Puzzles/Build Weighing Gate (Alien Ground 3)")]
     public static void BuildWeighingGate()
@@ -61,8 +57,8 @@ public static class PuzzleBuilder
         Cyl("Oxygen Tank B", P(0.42f, 2.6f), 0.13f, 0.05f, tank, true);
         reward.SetActive(false);
 
-        // The blaster waits on a pedestal inside the cache.
-        InventoryBuilder.AddBlasterPickup(_root, P(-0.3f, 2.45f));
+        // The ship's Power Gear waits on a pedestal inside the cache (the first mission).
+        InventoryBuilder.AddGearPickup(_root, P(-0.3f, 2.45f), pedestal: true);
 
         // Pressure plates: heavy (3 dots), medium (2 dots), light on a raised pillar (1 dot).
         var heavy = Plate("Plate Heavy (3 dots)", P(-1.0f, 0.9f), 0f, 0.42f, 10f, 40f, 3, plateMat, dot);
@@ -81,6 +77,7 @@ public static class PuzzleBuilder
         group.plates = new[] { heavy, medium, light };
         group.gate = gate;
         group.activateOnSolve = new[] { reward };
+        _root.gameObject.AddComponent<PuzzleClue>().title = "The Weighing Gate";
 
         // Weights to work with: same-density cubes (each half the size) + a 1 kg alien egg.
         WeightCube("Weight Cube Large (20 kg)", P(-2.6f, -2.6f), 0.25f, 20f, false, crate);
@@ -100,7 +97,7 @@ public static class PuzzleBuilder
     }
 
     // ======================================================================
-    // Puzzle 1 - The Lightwell (Alien Ground 2)
+    // Puzzle 2 - The Lightwell (Alien Ground 2): the second mission, the blaster is in the well
     // ======================================================================
     [MenuItem("Tools/Puzzles/Build Lightwell (Alien Ground 2)")]
     public static void BuildLightwell() => BuildLightwell(simple: true);
@@ -242,14 +239,15 @@ public static class PuzzleBuilder
         Place(zoneGo.transform, wellPos, 0f);
         zoneGo.transform.SetParent(reward.transform, true);
         zoneGo.AddComponent<OxygenZone>().radius = 0.45f;
-        // The ship part (gear) sits in the opened well.
-        InventoryBuilder.AddGearPickup(reward.transform, wellPos);
+        // The blaster sits in the opened well (the second mission).
+        InventoryBuilder.AddBlasterPickup(reward.transform, wellPos);
         reward.SetActive(false);
 
         var well = _root.gameObject.AddComponent<Lightwell>();
         well.receivers = receivers;
         well.lid = lid;
         well.activateOnSolve = new[] { reward };
+        _root.gameObject.AddComponent<PuzzleClue>().title = "The Lightwell";
 
         End(simple ? "Lightwell (simple) built on Alien Ground 2." : "Lightwell (advanced) built on Alien Ground 2.");
     }
@@ -289,7 +287,6 @@ public static class PuzzleBuilder
         Debug.Log(msg);
     }
 
-    /// <summary>World point on the ground at an offset from the puzzle centre.</summary>
     static Vector3 P(float dx, float dz)
     {
         float x = _c.x + dx, z = _c.y + dz;
@@ -314,7 +311,6 @@ public static class PuzzleBuilder
         t.SetParent(_root, true);
     }
 
-    /// <summary>Box sitting on the ground (or on yBase above it) at a ground point.</summary>
     static GameObject Box(string name, Vector3 groundPoint, float height, Vector3 size, Material m, bool collider = true, float yBase = 0f)
     {
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -606,7 +602,7 @@ public static class PuzzleBuilder
         m = new Material(Shader.Find(unlit ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit"));
         m.SetColor("_BaseColor", color);
         if (!unlit) { m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", metallic); }
-        if (emission.HasValue) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", emission.Value); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }
+        if (emission.HasValue) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", emission.Value); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; }
         if (transparent)
         {
             m.SetFloat("_Surface", 1f);

@@ -1,14 +1,16 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>One hotbar slot in the UI. Click to equip; drag onto another slot to swap (while the inventory is open).</summary>
 public class InventorySlotUI : MonoBehaviour, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler
 {
     public int index;
     public InventoryUI owner;
-    public Image frame, background, icon, lockIcon;
-    public Text number, count;
+    [Tooltip("frame = the slot's panel (catches clicks), edge = its outline, rim = a second outline just inside it, " +
+             "glow = the light under the equipped slot.")]
+    public Image frame, edge, rim, glow, background, icon, lockIcon;
+    public TextMeshProUGUI number, count;
 
     public void OnPointerClick(PointerEventData e) => owner.OnSlotClick(index);
     public void OnBeginDrag(PointerEventData e) => owner.OnSlotBeginDrag(index, e);

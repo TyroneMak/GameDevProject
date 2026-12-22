@@ -1,11 +1,9 @@
 using UnityEngine;
 
-/// <summary>Builds the blaster out of simple shapes (used for both the pickup and the one in your hand).</summary>
 public static class BlasterModel
 {
     static Material _body, _dark, _glow;
 
-    /// <summary>Creates the model under parent, pointing along +Z. Size is in the parent's units (~0.3 long).</summary>
     public static Transform Create(Transform parent, out Transform muzzle)
     {
         EnsureMaterials();

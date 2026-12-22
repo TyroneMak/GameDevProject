@@ -3,7 +3,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
 
-/// <summary>Tools > Monster > Build Red Pill Monster: territory over Alien Ground 1, the monster, and player health + HUD.</summary>
 public static class MonsterBuilder
 {
     [MenuItem("Tools/Monster/Build Red Pill Monster (Alien Ground 1)")]
@@ -105,7 +104,7 @@ public static class MonsterBuilder
         m.SetFloat("_Smoothness", 0.5f);
         m.EnableKeyword("_EMISSION");
         m.SetColor("_EmissionColor", emission);
-        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; // URP only keeps _EMISSION on when a GI emissive flag is set
         AssetDatabase.CreateAsset(m, path);
         return m;
     }

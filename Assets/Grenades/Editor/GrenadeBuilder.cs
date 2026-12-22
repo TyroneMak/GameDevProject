@@ -2,12 +2,6 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-/// <summary>
-/// Tools > Grenades > Set Up Grenades: creates the Grenade item (max 5 carried), its materials and the
-/// "Grenade Crate (pickup)" prefab (gives 5), and adds GrenadeThrower to the player.
-/// To add more grenades to the map, drag Assets/Grenades/Grenade Crate (pickup).prefab into the scene
-/// (change its Amount on the Item Pickup component).
-/// </summary>
 public static class GrenadeBuilder
 {
     const string Dir = "Assets/Grenades";
@@ -43,7 +37,6 @@ public static class GrenadeBuilder
         Debug.Log("Grenades set up. Drag '" + CratePath + "' into the scene to place more grenade pickups.");
     }
 
-    /// <summary>Explosion materials in a Resources folder, so builds include them (they're made at runtime otherwise).</summary>
     public static void EnsureExplosionMaterials()
     {
         const string res = Dir + "/Resources";

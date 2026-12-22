@@ -2,11 +2,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-/// <summary>
-/// The monster's area. The BoxCollider (a trigger) marks the region. At start it bakes a NavMesh for just
-/// this region, sized for the small monster, so the monster can walk around obstacles but can never leave.
-/// The player being inside this box is what makes the monster chase.
-/// </summary>
 [RequireComponent(typeof(BoxCollider))]
 public class MonsterTerritory : MonoBehaviour
 {

@@ -2,12 +2,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-/// <summary>
-/// A flashlight the player (pill) holds in its hand, shown first-person in the lower right of the screen.
-/// The beam comes out of the lens and meets the centre of the screen a little way ahead. The light is steady,
-/// with only a slight sway when turning. F toggles it; while it's off a small white dot appears in the centre.
-/// Put it on the Player root. "Hold" is the pivot the model and lights are parented to (it's moved under the camera).
-/// </summary>
 [DefaultExecutionOrder(100)] // after the controller has rotated the camera
 public class PlayerFlashlight : MonoBehaviour
 {
@@ -74,10 +68,16 @@ public class PlayerFlashlight : MonoBehaviour
 
     [Header("Input & audio")]
     public Key toggleKey = Key.F;
-    [Tooltip("Inventory item id of the torch. While it isn't the equipped hotbar item, the torch is put away and off.")]
-    public string inventoryItemId = "torch";
+    [Tooltip("While a hotbar tool (the blaster, grenades) is in the right hand, the flashlight moves to the left hand.")]
+    public bool leftHandWhenToolHeld = true;
+    [Tooltip("Where the flashlight sits in view while it's in the left hand (mirror of View Offset).")]
+    public Vector3 leftHandOffset = new Vector3(-0.2f, -0.13f, 0.7f);
+    [Tooltip("Plays the switch clicks. Left empty, one is added on Play.")]
     public AudioSource audioSource;
+    [Tooltip("Left empty, a soft switch click is generated on Play (slightly higher for on, lower for off).")]
     public AudioClip clickOn, clickOff;
+    [Tooltip("How loud the switch click is. Kept quiet on purpose.")]
+    [Range(0f, 1f)] public float clickVolume = 0.3f;
 
     [Header("Centre dot (shown while the light is off)")]
     public float dotSize = 6f;
@@ -90,7 +90,7 @@ public class PlayerFlashlight : MonoBehaviour
     Collider[] _ownColliders;
     float _retract;
     Inventory _inv;
-    bool _wasHolding = true;
+    bool _left; // in the left hand right now
     Quaternion _lagRot;
     Material[] _glowMats;
     Image _dot, _dotShadow;
@@ -125,6 +125,8 @@ public class PlayerFlashlight : MonoBehaviour
             _glowMats = list.ToArray();
         }
 
+        SetupClicks();
+
         IsOn = startOn;
         _level = IsOn ? 1f : 0f;
         _shown = IsOn || !hideWhenOff ? 1f : 0f;
@@ -136,7 +138,6 @@ public class PlayerFlashlight : MonoBehaviour
         BuildDot();
     }
 
-    /// <summary>Puts the hold on the camera, the model in the hand and the lights at the lens, with the beam settings applied.</summary>
     [ContextMenu("Apply Setup Now")]
     public void ApplySetup()
     {
@@ -147,7 +148,7 @@ public class PlayerFlashlight : MonoBehaviour
             // Ride on the camera so the flashlight never lags or jitters relative to the view.
             if (hold != null)
             {
-                hold.SetParent(aimCamera.transform, false);
+                hold.SetParent(PlayerView.ViewModelRoot(aimCamera), false); // squashed to keep the same look at any FOV
                 hold.localScale = Vector3.one;
                 hold.localPosition = viewOffset;
                 hold.localRotation = Quaternion.LookRotation(new Vector3(0f, 0f, convergeDistance) - viewOffset, Vector3.up);
@@ -208,29 +209,18 @@ public class PlayerFlashlight : MonoBehaviour
         }
     }
 
-    // True if the torch is in hand (or if there's no inventory / no torch item, so it works stand-alone).
-    bool Holding()
+    // True while a hotbar tool (the blaster, grenades) is in the right hand, so the flashlight goes to the left.
+    bool ToolInRightHand()
     {
+        if (!leftHandWhenToolHeld) return false;
         if (_inv == null) _inv = GetComponent<Inventory>();
-        if (_inv == null || !_inv.HasInHotbar(inventoryItemId)) return true;
-        return _inv.Equipped != null && _inv.Equipped.id == inventoryItemId;
+        return _inv != null && _inv.Equipped != null;
     }
 
     void Update()
     {
-        bool holding = Holding();
-        if (holding != _wasHolding)
-        {
-            SetOn(holding); // taking it out switches it on, putting it away switches it off
-            _wasHolding = holding;
-        }
-
         var kb = Keyboard.current;
-        if (kb != null && !PauseMenu.IsPaused && kb[toggleKey].wasPressedThisFrame)
-        {
-            if (holding) Toggle();
-            else if (_inv != null) _inv.EquipById(inventoryItemId); // F takes the torch out if it's put away
-        }
+        if (kb != null && !PauseMenu.IsPaused && kb[toggleKey].wasPressedThisFrame) Toggle();
 
         // Ramp brightness: quick fade-in like a real bulb, near-instant off.
         float target = IsOn ? 1f : 0f;
@@ -265,10 +255,13 @@ public class PlayerFlashlight : MonoBehaviour
         if (_glowMats != null)
             foreach (var m in _glowMats) m.SetColor("_EmissionColor", glowColor * k);
 
-        // Centre dot fades in while the light is off.
+        // Centre dot fades in while the light is off. It goes straight away while the inventory screen is open,
+        // so it doesn't sit on top of the menu.
         if (_dot != null)
         {
-            float a = Mathf.MoveTowards(_dot.color.a, IsOn ? 0f : dotColor.a, Time.deltaTime * 8f);
+            if (_inv == null) _inv = GetComponent<Inventory>();
+            bool menu = _inv != null && _inv.IsOpen;
+            float a = menu ? 0f : Mathf.MoveTowards(_dot.color.a, IsOn ? 0f : dotColor.a, Time.deltaTime * 8f);
             _dot.color = new Color(dotColor.r, dotColor.g, dotColor.b, a);
             _dotShadow.color = new Color(0f, 0f, 0f, a * 0.5f);
         }
@@ -278,8 +271,23 @@ public class PlayerFlashlight : MonoBehaviour
     {
         if (hold == null || aimCamera == null) return;
 
+        // Lower the flashlight out of view while it's off, raise it back when it's on. Changing hands lowers it
+        // first, swaps sides while it's out of view, then raises it in the other hand.
+        bool wantLeft = ToolInRightHand();
+        float shownTarget = (IsOn || !hideWhenOff) && wantLeft == _left ? 1f : 0f;
+        _shown = Mathf.MoveTowards(_shown, shownTarget, Time.deltaTime / Mathf.Max(0.001f, hideTime));
+        if (wantLeft != _left && _shown <= 0.001f)
+        {
+            _left = wantLeft;
+            Vector3 tilt = _left ? new Vector3(modelTilt.x, -modelTilt.y, -modelTilt.z) : modelTilt; // mirrored
+            if (model != null) model.localRotation = Quaternion.Euler(tilt) * Quaternion.Euler(90f, 0f, 0f);
+        }
+        SetModelVisible(_shown > 0.001f);
+        float ease = _shown * _shown * (3f - 2f * _shown); // smoothstep
+        Vector3 offset = _left ? leftHandOffset : viewOffset;
+
         // Fixed pose in view, angled so the beam crosses the screen centre at convergeDistance.
-        Quaternion baseRot = Quaternion.LookRotation(new Vector3(0f, 0f, convergeDistance) - viewOffset, Vector3.up);
+        Quaternion baseRot = Quaternion.LookRotation(new Vector3(0f, 0f, convergeDistance) - offset, Vector3.up);
 
         // Gentle sway: the flashlight trails the camera by up to swayAmount degrees when turning.
         Quaternion camRot = aimCamera.transform.rotation;
@@ -290,18 +298,14 @@ public class PlayerFlashlight : MonoBehaviour
         sway = Mathf.Abs(angle) < 0.001f || float.IsNaN(axis.x) ? Quaternion.identity
             : Quaternion.AngleAxis(Mathf.Clamp(angle, -swayAmount, swayAmount), axis);
 
-        // Lower the flashlight out of view while it's off, raise it back when it's on.
-        float shownTarget = IsOn || !hideWhenOff ? 1f : 0f;
-        _shown = Mathf.MoveTowards(_shown, shownTarget, Time.deltaTime / Mathf.Max(0.001f, hideTime));
-        SetModelVisible(_shown > 0.001f);
-        float ease = _shown * _shown * (3f - 2f * _shown); // smoothstep
         // Retract when something is closer than the end of the flashlight.
         float target = 0f;
         if (retractNearWalls)
         {
             var cam = aimCamera.transform;
             float scale = cam.lossyScale.z;
-            float reach = (viewOffset.z + modelOffset.z + 0.11f * modelScale) * scale;
+            float depth = hold.parent != null ? hold.parent.lossyScale.z : scale; // the view-model root is squashed in depth
+            float reach = (viewOffset.z + modelOffset.z + 0.11f * modelScale) * depth;
             float nearest = reach;
             foreach (var h in Physics.SphereCastAll(cam.position, 0.15f * scale, cam.forward, reach, ~0, QueryTriggerInteraction.Ignore))
                 if (h.distance < nearest && System.Array.IndexOf(_ownColliders, h.collider) < 0) nearest = h.distance;
@@ -310,7 +314,7 @@ public class PlayerFlashlight : MonoBehaviour
         _retract = Mathf.MoveTowards(_retract, target, Time.deltaTime * 6f);
         Vector3 retractOffset = new Vector3(0f, -0.12f, -viewOffset.z * 0.6f) * _retract;
 
-        hold.localPosition = viewOffset + Vector3.down * (1f - ease) * hideDrop + retractOffset;
+        hold.localPosition = offset + Vector3.down * (1f - ease) * hideDrop + retractOffset;
         hold.localRotation = Quaternion.Euler(25f * _retract, 0f, 0f) * sway * baseRot;
     }
 
@@ -328,7 +332,54 @@ public class PlayerFlashlight : MonoBehaviour
         if (IsOn == on) return;
         IsOn = on;
         var clip = on ? clickOn : clickOff;
-        if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
+        // No click while the level is still starting up (the torch settles into the hand on the first frame).
+        if (audioSource != null && clip != null && Time.timeSinceLevelLoad > 0.3f) audioSource.PlayOneShot(clip, clickVolume);
+    }
+
+    // Quiet switch clicks.
+    void SetupClicks()
+    {
+        if (audioSource == null)
+        {
+            var go = new GameObject("Flashlight Click");
+            go.transform.SetParent(transform, false);
+            audioSource = go.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f; // the torch is in your hand, so the click is not placed in 3D
+        }
+        if (clickOn == null) clickOn = MakeClick("Flashlight Click On", 1f);
+        if (clickOff == null) clickOff = MakeClick("Flashlight Click Off", 0.8f);
+    }
+
+    public static AudioClip MakeClick(string name, float pitch)
+    {
+        const int rate = 44100;
+        int n = Mathf.CeilToInt(rate * 0.07f);
+        var data = new float[n];
+        var rng = new System.Random(name.Length * 7919 + (int)(pitch * 100f));
+        float settle = 0.012f / pitch; // the second, softer tick
+        float low = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float t = (float)i / rate;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+            low += (white - low) * 0.55f; // takes the hiss off the top of the noise
+            float s = 0f;
+            s += low * Mathf.Exp(-t / 0.0015f);                                               // the tick
+            s += Mathf.Sin(2f * Mathf.PI * 2600f * pitch * t) * 0.6f * Mathf.Exp(-t / 0.006f);  // the plastic ringing
+            s += Mathf.Sin(2f * Mathf.PI * 900f * pitch * t) * 0.3f * Mathf.Exp(-t / 0.01f);   // the body of the torch
+            float u = t - settle;
+            if (u > 0f)
+            {
+                s += low * 0.35f * Mathf.Exp(-u / 0.001f);
+                s += Mathf.Sin(2f * Mathf.PI * 3400f * pitch * u) * 0.2f * Mathf.Exp(-u / 0.004f);
+            }
+            float fade = Mathf.Clamp01((n - i) / (rate * 0.005f)); // no pop at the end
+            data[i] = s * 0.55f * fade;
+        }
+        var clip = AudioClip.Create(name, n, 1, rate, false);
+        clip.SetData(data, 0);
+        return clip;
     }
 
     void BuildDot()

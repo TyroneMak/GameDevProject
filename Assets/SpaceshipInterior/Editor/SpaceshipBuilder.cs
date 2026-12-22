@@ -2,7 +2,6 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>Menu: Tools > Spaceship > Build Spaceship. Creates a walk-in ship with an auto door in the open scene.</summary>
 public static class SpaceshipBuilder
 {
     const string MatFolder = "Assets/SpaceshipInterior/Materials";

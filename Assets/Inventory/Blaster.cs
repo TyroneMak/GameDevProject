@@ -1,11 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// The blaster tool. While it's equipped (from the hotbar) it shows in your hand and a crosshair appears;
-/// left-click fires a bolt. Hits damage the monster (it staggers briefly); loose objects get knocked away.
-/// Put on the Player.
-/// </summary>
 public class Blaster : MonoBehaviour
 {
     public string itemId = "blaster";
@@ -36,7 +31,7 @@ public class Blaster : MonoBehaviour
         _own = GetComponentsInChildren<Collider>(true);
 
         _view = new GameObject("Blaster (held)").transform;
-        _view.SetParent(aimCamera.transform, false);
+        _view.SetParent(PlayerView.ViewModelRoot(aimCamera), false);
         _view.localPosition = viewOffset;
         _view.localRotation = Quaternion.Euler(-2f, -6f, 0f);
         _view.localScale = Vector3.one * viewScale;

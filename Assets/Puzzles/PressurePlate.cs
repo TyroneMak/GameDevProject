@@ -1,11 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Lights up when the total mass of objects resting on it is within [minMass, maxMass].
-/// Needs a trigger BoxCollider covering the space just above the plate. Held objects (no gravity) don't count.
-/// Shows: dim = empty, cyan = correct weight, flickering red = wrong weight.
-/// </summary>
 [RequireComponent(typeof(BoxCollider))]
 public class PressurePlate : MonoBehaviour
 {

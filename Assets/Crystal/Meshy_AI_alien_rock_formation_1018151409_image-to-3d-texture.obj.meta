@@ -1,5 +1,7 @@
 fileFormatVersion: 2
 guid: dad661c2da4f34d5384cd90f902f49d2
+labels:
+- AIGenerated
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []

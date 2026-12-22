@@ -51,9 +51,11 @@ namespace StarterAssets
 			move = newMoveDirection;
 		} 
 
+		public static float LookSensitivity = 1f;
+
 		public void LookInput(Vector2 newLookDirection)
 		{
-			look = newLookDirection;
+			look = newLookDirection * LookSensitivity;
 		}
 
 		public void JumpInput(bool newJumpState)

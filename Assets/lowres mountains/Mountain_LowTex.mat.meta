@@ -1,5 +1,7 @@
 fileFormatVersion: 2
 guid: ee46ae7380da14909bc30aeb80e486f0
+labels:
+- AIGenerated
 NativeFormatImporter:
   externalObjects: {}
   mainObjectFileID: 2100000

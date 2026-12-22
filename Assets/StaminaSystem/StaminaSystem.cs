@@ -2,11 +2,6 @@ using StarterAssets;
 using UnityEngine;
 using UnityEngine.Events;
 
-/// <summary>
-/// Drains stamina while sprinting, regenerates it otherwise, and blocks sprinting at zero.
-/// Works with the Starter Assets First Person Controller without modifying it:
-/// it runs before the controller and clears StarterAssetsInputs.sprint when exhausted.
-/// </summary>
 [DefaultExecutionOrder(-50)]
 [DisallowMultipleComponent]
 public class StaminaSystem : MonoBehaviour

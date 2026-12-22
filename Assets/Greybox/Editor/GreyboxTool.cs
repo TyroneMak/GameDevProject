@@ -3,12 +3,6 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-/// <summary>
-/// Tools > Greybox > Enable: hides every textured model in the open scene and puts a plain grey Unity shape
-/// (cube / capsule / cylinder) in its place. Heavy mesh colliders are swapped for box colliders.
-/// Lights, scripts and gameplay objects are left alone.
-/// Tools > Greybox > Disable puts everything back.
-/// </summary>
 public static class GreyboxTool
 {
     const string MatDir = "Assets/Greybox/Materials";

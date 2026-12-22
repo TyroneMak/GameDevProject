@@ -1,9 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Portable power for the light emitter. Drains while powering the beam and recharges inside any
-/// oxygen zone (e.g. carry it back to the ship). Glows brighter the more charge it has.
-/// </summary>
 public class PowerCore : MonoBehaviour
 {
     [Range(0f, 1f)] public float charge = 1f;

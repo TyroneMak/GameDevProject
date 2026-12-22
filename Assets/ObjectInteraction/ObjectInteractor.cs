@@ -1,14 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// Grab / throw / push / pull. Put on the Player root (the object with the CharacterController).
-/// Controls: Right Mouse click = pick up / drop (E also works), Left Mouse = throw,
-/// hold Right Mouse on something too heavy to pick up = push/pull it.
-/// Walking into a Pushable also shoves it.
-/// The button only works when you are within Pickup Range of the object, and a picked-up object
-/// stays at the same distance from you as when you picked it up.
-/// </summary>
 [DefaultExecutionOrder(-10)] // before the controller moves, so the step-offset tweak applies this frame
 public class ObjectInteractor : MonoBehaviour
 {
@@ -50,9 +42,7 @@ public class ObjectInteractor : MonoBehaviour
     public float walkSpeedFallback = 0.8f;
 
     Rigidbody _held;
-    /// <summary>The object currently held with E (null if none).</summary>
     public Rigidbody HeldBody => _held;
-    /// <summary>The object currently being pushed/pulled with right mouse (null if none).</summary>
     public Rigidbody DraggedBody => _dragged;
     bool _heldHadGravity;
     float _heldDistance; // how far in front of your eyes the held object is kept
@@ -144,6 +134,9 @@ public class ObjectInteractor : MonoBehaviour
         if (pickup != null) return pickup.Collect(gameObject);
         var fixture = hit.collider.GetComponentInParent<ShipGearFixture>();
         if (fixture != null) return fixture.Interact(gameObject);
+        // Spare night-vision batteries in the ship's entrance bay.
+        var battery = hit.collider.GetComponentInParent<NightVisionBattery>();
+        if (battery != null) return battery.Interact(gameObject);
         var g = hit.collider.GetComponentInParent<Grabbable>();
         if (g == null) return false;
         var rb = g.GetComponent<Rigidbody>();
@@ -210,7 +203,6 @@ public class ObjectInteractor : MonoBehaviour
 
     void OnDisable() => ClearDragSpeedCap();
 
-    /// <summary>The middle of the player's body. Pick-up distance is measured from here.</summary>
     public Vector3 BodyPoint
     {
         get
@@ -220,10 +212,6 @@ public class ObjectInteractor : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// What the player is aiming at, and whether it is within Pickup Range (close enough for the button).
-    /// Returns false if the aim ray hits nothing.
-    /// </summary>
     public bool LookTarget(out RaycastHit hit, out bool inRange)
     {
         inRange = false;

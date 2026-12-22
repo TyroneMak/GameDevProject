@@ -1,109 +1,91 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Builds the oxygen HUD at runtime: a vertical bar on the right edge of the screen with an "O2" label
-/// and time remaining, plus a failure screen when oxygen runs out. No Canvas setup needed.
-/// </summary>
 public class OxygenBarUI : MonoBehaviour
 {
     public OxygenSystem oxygen;
+    public Inventory inventory;
 
-    [Header("Bar")]
-    public float barWidth = 16f;
-    [Range(0.1f, 0.9f)] public float barHeight = 0.4f;
-    public float rightMargin = 28f;
-    public Color fillColor = new Color(0.25f, 0.65f, 1f);
-    public Color refillColor = new Color(0.45f, 0.95f, 1f);
-    public Color lowColor = new Color(1f, 0.25f, 0.2f);
-    public Color boostColor = new Color(0.4f, 1f, 0.8f);
-    public Color frameColor = new Color(1f, 1f, 1f, 0.85f);
-    public Color backgroundColor = new Color(0f, 0f, 0f, 0.45f);
+    [Header("Colours")]
+    public Color fillColor = new Color(0.32f, 0.8f, 1f);
+    public Color refillColor = new Color(0.55f, 1f, 1f);
+    public Color lowColor = new Color(1f, 0.3f, 0.22f);
+    public Color boostColor = new Color(0.45f, 1f, 0.82f);
 
-    RectTransform _fill;
-    Image _fillImage;
-    Text _timeText, _label;
-    GameObject _failScreen;
+    Image _arc;
+    TextMeshProUGUI _time, _status, _o2, _rowValue, _canisters, _warning;
+    Image _canisterIcon;
+    UIFade _warningFade, _failFade;
+    string _warningFitted;
+    GameObject _fail;
 
     void Awake()
     {
         if (oxygen == null) oxygen = GetComponent<OxygenSystem>();
+        if (inventory == null) inventory = GetComponent<Inventory>();
         Build();
     }
 
     void Build()
     {
-        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var root = VitalsGauge.Root;
+        _arc = VitalsGauge.Arc("Oxygen Arc", VitalsGauge.Diameter, 15f, fillColor);
 
-        var canvasGo = new GameObject("OxygenCanvas", typeof(Canvas), typeof(CanvasScaler));
-        var canvas = canvasGo.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 110;
-        var scaler = canvasGo.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 1f;
+        _o2 = UIKit.Text(root, "O2", "O<sub>2</sub>", 22f, fillColor, new Vector2(0.5f, 0.5f), new Vector2(0f, 46f), new Vector2(120f, 30f), TextAlignmentOptions.Center, true);
+        _time = UIKit.Text(root, "Time", "5:00", 52f, UIKit.Ink, new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(170f, 56f), TextAlignmentOptions.Center, true);
+        _status = UIKit.Text(root, "Status", "TANK", 16f, UIKit.InkDim, new Vector2(0.5f, 0.5f), new Vector2(0f, -28f), new Vector2(170f, 22f), TextAlignmentOptions.Center, true);
+        _status.characterSpacing = 8f;
 
-        // Bar container, right-middle.
-        var bar = NewRect("OxygenBar", canvasGo.transform);
-        bar.anchorMin = bar.anchorMax = new Vector2(1f, 0.5f);
-        bar.pivot = new Vector2(1f, 0.5f);
-        bar.anchoredPosition = new Vector2(-rightMargin, 0f);
-        bar.sizeDelta = new Vector2(barWidth + 6f, 1080f * barHeight);
+        // Canisters, in the gap at the bottom of the gauge.
+        var can = UIKit.Rect("Canisters", root, new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(150f, 34f));
+        var icon = UIKit.Rect("Icon", can, new Vector2(0f, 0.5f), new Vector2(8f, 0f), new Vector2(30f, 30f));
+        _canisterIcon = UIKit.Img(icon, IconFactory.Canister(), fillColor);
+        _canisterIcon.preserveAspect = true;
+        _canisters = UIKit.Text(can, "Count", "", 22f, UIKit.Ink, new Vector2(0f, 0.5f), new Vector2(42f, 0f), new Vector2(110f, 30f), TextAlignmentOptions.Left, true);
 
-        // Frame (outer), background (inner), fill.
-        AddImage(bar, frameColor);
-        var bg = NewRect("Background", bar);
-        Stretch(bg, 2f);
-        AddImage(bg, backgroundColor);
+        _rowValue = VitalsGauge.Row(0, "OXYGEN", fillColor, out _);
 
-        _fill = NewRect("Fill", bg);
-        _fill.anchorMin = new Vector2(0f, 0f);
-        _fill.anchorMax = new Vector2(1f, 1f);
-        _fill.offsetMin = new Vector2(1f, 1f);
-        _fill.offsetMax = new Vector2(-1f, -1f);
-        _fillImage = AddImage(_fill, fillColor);
+        // Low-oxygen warning (top centre).
+        var warn = UIKit.Rect("Low Oxygen Warning", UIKit.Hud, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(980f, 54f));
+        warn.gameObject.AddComponent<CanvasGroup>();
+        _warningFade = warn.gameObject.AddComponent<UIFade>();
+        UIKit.Panel(warn, new Color(0.25f, 0.03f, 0.02f, 0.78f), true, new Color(1f, 0.35f, 0.25f, 0.8f));
+        _warning = UIKit.Text(warn, "Text", "", 24f, UIKit.Ink, TextAlignmentOptions.Center, true);
+        UIKit.Stretch(_warning.rectTransform);
+        _warning.rectTransform.offsetMin = new Vector2(30f, 0f);
+        _warning.rectTransform.offsetMax = new Vector2(-30f, 0f);
+        _warningFade.Show(false, true);
 
-        // Tick marks every 25%.
-        for (int i = 1; i < 4; i++)
-        {
-            var tick = NewRect("Tick", bg);
-            tick.anchorMin = new Vector2(0f, i * 0.25f);
-            tick.anchorMax = new Vector2(1f, i * 0.25f);
-            tick.sizeDelta = new Vector2(0f, 1f);
-            AddImage(tick, new Color(1f, 1f, 1f, 0.35f));
-        }
+        // Out-of-oxygen screen.
+        _fail = BuildEndScreen(UIKit.Hud, "OUT OF OXYGEN", "Your tank ran dry. Next time get back inside the ship to refill, or use a canister " + UIKit.Key("Q") + ".",
+            lowColor, out _failFade);
+    }
 
-        _label = NewText("Label", bar, font, 22, TextAnchor.LowerCenter);
-        var lr = _label.rectTransform;
-        lr.anchorMin = lr.anchorMax = new Vector2(0.5f, 1f);
-        lr.pivot = new Vector2(0.5f, 0f);
-        lr.anchoredPosition = new Vector2(0f, 8f);
-        lr.sizeDelta = new Vector2(80f, 30f);
-        _label.text = "O₂";
-
-        _timeText = NewText("Time", bar, font, 18, TextAnchor.UpperCenter);
-        var tr = _timeText.rectTransform;
-        tr.anchorMin = tr.anchorMax = new Vector2(0.5f, 0f);
-        tr.pivot = new Vector2(0.5f, 1f);
-        tr.anchoredPosition = new Vector2(0f, -8f);
-        tr.sizeDelta = new Vector2(90f, 28f);
-
-        // Failure screen.
-        var fail = NewRect("OutOfOxygen", canvasGo.transform);
-        Stretch(fail, 0f);
-        AddImage(fail, new Color(0f, 0f, 0f, 0.75f));
-        var title = NewText("Title", fail, font, 64, TextAnchor.MiddleCenter);
-        Stretch(title.rectTransform, 0f);
-        title.rectTransform.anchoredPosition = new Vector2(0f, 40f);
-        title.text = "OUT OF OXYGEN";
-        title.color = lowColor;
-        var hint = NewText("Hint", fail, font, 28, TextAnchor.MiddleCenter);
-        Stretch(hint.rectTransform, 0f);
-        hint.rectTransform.anchoredPosition = new Vector2(0f, -40f);
-        hint.text = "Press R to restart";
-        _failScreen = fail.gameObject;
-        _failScreen.SetActive(false);
+    public static GameObject BuildEndScreen(RectTransform parent, string title, string subtitle, Color color, out UIFade fade)
+    {
+        var screen = UIKit.Rect(title + " Screen", parent);
+        UIKit.Stretch(screen);
+        screen.gameObject.AddComponent<CanvasGroup>();
+        fade = screen.gameObject.AddComponent<UIFade>();
+        fade.speed = 2.5f;
+        UIKit.Img(screen, null, new Color(0f, 0f, 0f, 0.62f));
+        var vig = UIKit.Rect("Vignette", screen); UIKit.Stretch(vig);
+        UIKit.Img(vig, UIKit.Vignette, new Color(color.r * 0.4f, color.g * 0.1f, color.b * 0.1f, 0.9f));
+        var band = UIKit.Rect("Band", screen, new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(1920f, 250f));
+        UIKit.Img(band, null, new Color(0.02f, 0.02f, 0.03f, 0.75f));
+        var line1 = UIKit.Rect("Line Top", band, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1500f, 2f));
+        UIKit.Img(line1, UIKit.FadeLine, new Color(color.r, color.g, color.b, 0.8f));
+        var line2 = UIKit.Rect("Line Bottom", band, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1500f, 2f));
+        UIKit.Img(line2, UIKit.FadeLine, new Color(color.r, color.g, color.b, 0.8f));
+        var t = UIKit.Text(band, "Title", title, 88f, color, new Vector2(0.5f, 0.5f), new Vector2(0f, 46f), new Vector2(1600f, 100f), TextAlignmentOptions.Center, true);
+        t.characterSpacing = 18f;
+        UIKit.Text(band, "Subtitle", subtitle, 26f, UIKit.InkDim, new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(1600f, 36f));
+        UIKit.Text(band, "Restart", UIKit.Key("R") + "  RESTART", 30f, UIKit.Ink, new Vector2(0.5f, 0.5f), new Vector2(0f, -78f), new Vector2(600f, 40f), TextAlignmentOptions.Center, true)
+            .characterSpacing = 6f;
+        fade.Show(false, true);
+        screen.gameObject.SetActive(false);
+        return screen.gameObject;
     }
 
     void Update()
@@ -111,72 +93,58 @@ public class OxygenBarUI : MonoBehaviour
         if (oxygen == null) return;
 
         float n = oxygen.Normalized;
-        _fill.anchorMax = new Vector2(1f, n);
-
+        VitalsGauge.Fill(_arc, n);
+        bool low = oxygen.IsLow && !oxygen.IsRefilling;
         Color c = oxygen.IsRefilling ? refillColor : fillColor;
-        if (oxygen.IsLow && !oxygen.IsRefilling)
-            c = Color.Lerp(lowColor, fillColor, 0.5f + 0.5f * Mathf.Sin(Time.time * 8f) * 0.5f);
-        _fillImage.color = c;
-        _label.color = oxygen.IsLow ? lowColor : Color.white;
+        if (low) c = Color.Lerp(lowColor, fillColor, 0.5f + 0.5f * Mathf.Sin(Time.time * 7f) * 0.6f);
 
         if (oxygen.BoostRemaining > 0f)
         {
             int b = Mathf.CeilToInt(oxygen.BoostRemaining);
-            _timeText.text = $"BOOST {b / 60}:{b % 60:00}";
-            _fillImage.color = Color.Lerp(boostColor, Color.white, 0.25f + 0.25f * Mathf.Sin(Time.time * 4f));
+            _time.text = $"{b / 60}:{b % 60:00}";
+            _status.text = "BOOST";
+            c = Color.Lerp(boostColor, Color.white, 0.2f + 0.2f * Mathf.Sin(Time.time * 4f));
         }
-        else if (oxygen.IsRefilling) _timeText.text = "REFILL";
+        else if (oxygen.IsRefilling)
+        {
+            int s = Mathf.CeilToInt(oxygen.Normalized * oxygen.fullTankSeconds);
+            _time.text = $"{s / 60}:{s % 60:00}";
+            _status.text = "REFILLING";
+        }
         else
         {
             int s = Mathf.CeilToInt(oxygen.SecondsRemaining);
-            _timeText.text = $"{s / 60}:{s % 60:00}";
+            _time.text = $"{s / 60}:{s % 60:00}";
+            _status.text = low ? "LOW" : "LEFT";
         }
-        _timeText.color = oxygen.IsLow ? lowColor : Color.white;
+        _arc.color = c;
+        _o2.color = c;
+        _time.color = low ? lowColor : UIKit.Ink;
+        _rowValue.text = Mathf.RoundToInt(n * 100f).ToString();
+        _rowValue.color = c;
 
-        if (oxygen.IsDepleted && !_failScreen.activeSelf)
+        int cans = inventory != null ? inventory.Canisters : 0;
+        _canisters.text = cans > 0 ? $"x{cans}  {UIKit.Key("Q")}" : "x0";
+        _canisters.color = cans > 0 ? UIKit.Ink : UIKit.InkFaint;
+        _canisterIcon.color = cans > 0 ? fillColor : UIKit.InkFaint;
+
+        // Warning banner while low and not refilling.
+        if (low && !oxygen.IsDepleted)
         {
-            _failScreen.SetActive(true);
+            _warning.text = cans > 0
+                ? $"LOW OXYGEN  -  press {UIKit.Key("Q")} to use a canister, or get back inside the ship"
+                : "LOW OXYGEN  -  get back inside the ship to refill";
+            _warning.alpha = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f);
+            UIKit.FitTopMessage((RectTransform)_warning.transform.parent, _warning, -150f, 60f, 54f, 1100f, ref _warningFitted);
+        }
+        _warningFade.Show(low && !oxygen.IsDepleted);
+
+        if (oxygen.IsDepleted && !_fail.activeSelf)
+        {
+            _fail.SetActive(true);
+            _failFade.Show(true);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
-    }
-
-    static RectTransform NewRect(string name, Transform parent)
-    {
-        var go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        return (RectTransform)go.transform;
-    }
-
-    static void Stretch(RectTransform rt, float inset)
-    {
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = new Vector2(inset, inset);
-        rt.offsetMax = new Vector2(-inset, -inset);
-    }
-
-    static Image AddImage(RectTransform rt, Color color)
-    {
-        var img = rt.gameObject.AddComponent<Image>();
-        img.color = color;
-        img.raycastTarget = false;
-        return img;
-    }
-
-    static Text NewText(string name, Transform parent, Font font, int size, TextAnchor anchor)
-    {
-        var rt = NewRect(name, parent);
-        var t = rt.gameObject.AddComponent<Text>();
-        t.font = font;
-        t.fontSize = size;
-        t.alignment = anchor;
-        t.color = Color.white;
-        t.raycastTarget = false;
-        t.horizontalOverflow = HorizontalWrapMode.Overflow;
-        t.verticalOverflow = VerticalWrapMode.Overflow;
-        var shadow = rt.gameObject.AddComponent<Shadow>();
-        shadow.effectColor = new Color(0f, 0f, 0f, 0.6f);
-        return t;
     }
 }

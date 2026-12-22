@@ -2,7 +2,6 @@ using UnityEngine;
 
 public enum ItemIconStyle { Blaster, Gear, Torch, OxygenTank, Grenade }
 
-/// <summary>An item the player can carry. Hotbar items (tools) can be equipped; collectables live in their own section.</summary>
 [CreateAssetMenu(menuName = "Game/Inventory Item")]
 public class InventoryItem : ScriptableObject
 {
