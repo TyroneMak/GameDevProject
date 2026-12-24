@@ -38,7 +38,7 @@ public class ShipGearFixture : MonoBehaviour
     {
         if (Installed) return "";
         return inv != null && inv.Has(requiredItemId)
-            ? "Right-click: insert " + partName
+            ? "Left-click: insert " + partName
             : "Missing ship part: " + partName;
     }
 

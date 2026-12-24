@@ -48,6 +48,10 @@ public class ObjectInteractor : MonoBehaviour
     float _heldDistance; // how far in front of your eyes the held object is kept
     Rigidbody _dragged;
     Vector3 _dragOffset;
+    int _clickFrame = -1;
+    // True on the frame a left click picked something up, dropped it, used it or started a drag,
+    // so the blaster and grenades don't also fire on that click.
+    public bool ClickUsedThisFrame => _clickFrame == Time.frameCount;
     Collider[] _playerColliders;
     CharacterController _cc;
     float _defaultStepOffset;
@@ -80,24 +84,26 @@ public class ObjectInteractor : MonoBehaviour
         if (_inventory == null) _inventory = GetComponent<Inventory>();
         if (_inventory != null && _inventory.IsOpen) return; // clicks belong to the inventory screen
 
-        // Right click (or E): pick up / drop - the same click toggles.
-        // Right click on something too heavy to pick up starts a push/pull drag instead (hold to keep dragging).
-        bool rightClick = mouse.rightButton.wasPressedThisFrame;
-        if (rightClick || kb.eKey.wasPressedThisFrame)
+        // Left click (or the pick-up key, E by default): pick up / drop - the same click toggles.
+        // Left click on something too heavy to pick up starts a push/pull drag instead (hold to keep dragging).
+        bool leftClick = mouse.leftButton.wasPressedThisFrame;
+        if (leftClick || KeyBindings.Pressed(Bind.Interact))
         {
-            if (_held != null) Release(Vector3.zero);
-            else if (!TryGrab() && rightClick) TryStartDrag();
+            bool used;
+            if (_held != null) { Release(Vector3.zero); used = true; }
+            else used = TryGrab() || (leftClick && TryStartDrag());
+            if (used && leftClick) _clickFrame = Time.frameCount;
         }
 
-        // Left mouse: throw
-        if (_held != null && mouse.leftButton.wasPressedThisFrame)
+        // Right mouse: throw
+        if (_held != null && mouse.rightButton.wasPressedThisFrame)
         {
             var g = _held.GetComponent<Grabbable>();
             float mult = g != null ? g.throwMultiplier : 1f;
             Release(playerCamera.transform.forward * throwSpeed * mult);
         }
 
-        if (_dragged != null && !mouse.rightButton.isPressed) { _dragged = null; ClearDragSpeedCap(); }
+        if (_dragged != null && !mouse.leftButton.isPressed) { _dragged = null; ClearDragSpeedCap(); }
     }
 
     void FixedUpdate()
@@ -161,16 +167,17 @@ public class ObjectInteractor : MonoBehaviour
         _held = null;
     }
 
-    void TryStartDrag()
+    bool TryStartDrag()
     {
-        if (!LookTarget(out var hit, out bool inRange) || !inRange) return;
+        if (!LookTarget(out var hit, out bool inRange) || !inRange) return false;
         var p = hit.collider.GetComponentInParent<Pushable>();
-        if (p == null) return;
+        if (p == null) return false;
         p.SendMessage("OnInteractStart", SendMessageOptions.DontRequireReceiver); // e.g. pops it out of a socket
         _dragged = p.GetComponent<Rigidbody>();
         _dragOffset = _dragged.position - transform.position;
         _dragOffset.y = 0f;
         ApplyDragSpeedCap();
+        return true;
     }
 
     // Heavy things drag slower: full speed up to dragEasyMass, then slowing with weight (min 20%).

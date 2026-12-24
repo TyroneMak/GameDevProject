@@ -119,7 +119,7 @@ More creatures over time: the number of creatures would rise as the oxygen runs 
 
 Hotbar: 3 slots. Keys 1, 2 and 3 choose a slot.
 
-Inventory screen: Tab opens it. You can drag items between slots. The OBJECTIVES tab lists your goals.
+Inventory screen: Tab opens it. You can drag items between slots. The MAP tab shows the map (see Map in section 10).
 
 Ship parts, such as the power gear, go in a separate Collectables list and don't take a hotbar slot.
 
@@ -266,7 +266,7 @@ text uses the Rajdhani font (SIL Open Font License).
 parameters display an oxygen ring with a countdown, plus health, stamina, the night vision battery and
 the canister count.
 
-Hotbar and inventory: 3 slots, a Tab screen with INVENTORY and OBJECTIVES tabs, and short messages when you
+Hotbar and inventory: 3 slots, a Tab screen with INVENTORY and MAP tabs, and short messages when you
 pick something up.
 
 Tutorial: teaches one control at a time: move, look, sprint, jump, flashlight, pick up, inventory and throw.
@@ -283,6 +283,25 @@ Settings: field of view (40 to 95 degrees, 65 by default), mouse sensitivity, gr
 Balanced or High), an FPS counter and a button to replay the tutorial. All of them are saved between sessions.
 
 The full controls are in README.md and on the pause menu's Controls page.
+
+### Map
+
+The MAP tab on the Tab screen replaced the old OBJECTIVES tab. Your current goal is still shown by the objective
+card and the on-screen marker.
+
+The map starts hidden under a metal foil cover. As you walk, the area around you is scratched away like a scratch
+card, so the map only shows places you have been.
+
+Walls block most of the reveal, so each zone only opens up once you walk into it.
+
+The map shows the hub and the numbered maze zones. A white dot marks where you are, and the top right corner shows
+how much of the map you have explored as a percentage.
+
+What you have uncovered resets when you restart.
+
+Changes: the objectives page is now this map. The objective is also separate from the tutorial: the tutorial ends
+when the ship door opens, and the objective card and marker only appear once you are outside the ship. The
+objective names the zone its puzzle is in, for example the Weighing Gate in Zone 1, so you can find it on the map.
 
 
 ## 11. Art and audio

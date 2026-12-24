@@ -14,8 +14,6 @@ public class ShipLadder : MonoBehaviour
     public float climbSpeed = 0.11f;
     [Tooltip("How directly you must push toward (or away from) the ladder to grab it. 1 = straight at it.")]
     [Range(0f, 1f)] public float grabThreshold = 0.55f;
-    [Tooltip("Shown once per session, the first time the player reaches a ladder.")]
-    public string hint = "Ladder: walk into it to climb. W up, S down, Space to let go.";
 
     enum State { Free, Climbing, StepOffTop, StepOnTop }
 
@@ -30,7 +28,6 @@ public class ShipLadder : MonoBehaviour
     BoxCollider _zone;
     float _stepT;
     Vector3 _stepFrom;
-    static bool _hintShown;
 
     public bool IsClimbing => _state != State.Free;
 
@@ -67,7 +64,6 @@ public class ShipLadder : MonoBehaviour
         {
             case State.Free:
                 if (!usable || !InZone(p)) return;
-                if (!_hintShown) ShowHint();
                 float push = Push();
                 bool atBottom = p.y < height * 0.5f && p.z > 0f;
                 bool atTop = p.y > height - 0.02f && Mathf.Abs(p.x) < 0.03f;
@@ -175,13 +171,6 @@ public class ShipLadder : MonoBehaviour
         if (_stepT < 1f) return;
         if (_state == State.StepOffTop) Release();
         else _state = State.Climbing;
-    }
-
-    void ShowHint()
-    {
-        _hintShown = true;
-        var inv = _tpc.GetComponent<Inventory>();
-        if (inv != null) inv.Notify(hint);
     }
 
     void OnDrawGizmosSelected()

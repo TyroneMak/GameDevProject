@@ -141,7 +141,8 @@ public class GrenadeThrower : MonoBehaviour
         if (!_arm.gameObject.activeSelf) { _arm.gameObject.SetActive(true); ResetHeld(); }
         Animate();
 
-        bool holdingObject = _interactor != null && _interactor.HeldBody != null; // left click throws the held object instead
+        // left click drops the held object, picks something up or drags instead
+        bool holdingObject = _interactor != null && (_interactor.HeldBody != null || _interactor.DraggedBody != null || _interactor.ClickUsedThisFrame);
         bool dead = _health != null && _health.IsDead;
         bool canThrow = equipped && Count > 0 && !_inv.IsOpen && !PauseMenu.IsPaused && !holdingObject && !dead;
         UpdateGuide(showAimGuide && canThrow && (_phase == Phase.Idle || _phase == Phase.Draw || _phase == Phase.WindUp));

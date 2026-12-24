@@ -9,7 +9,6 @@ using UnityEngine.UI;
 public class InventoryUI : MonoBehaviour
 {
     public Inventory inventory;
-    public Key toggleKey = Key.Tab;
     public float slotSize = 76f;
     // Hotbar slot shape: corner sprites drawn at this scale (30-pixel radius / 2.5 = 12 units), inner rim inset.
     const float SlotCorner = 2.5f, RimInset = 4f;
@@ -44,13 +43,12 @@ public class InventoryUI : MonoBehaviour
     OxygenSystem _oxygen;
 
     // Tabs on the inventory screen.
-    const int InventoryTab = 0, ObjectivesTab = 1;
+    const int InventoryTab = 0, MapTab = 1;
     int _tab;
     RectTransform[] _pages;
     TextMeshProUGUI[] _tabLabels;
     RectTransform[] _tabLines;
     UIButtonFX[] _tabFx;
-    TextMeshProUGUI _objText;
 
     public bool IsOpen => inventory != null && inventory.IsOpen;
     public RectTransform HotbarRect => _hotbar;
@@ -138,7 +136,7 @@ public class InventoryUI : MonoBehaviour
         _equippedName = UIKit.Text(_hotbar, "Equipped Name", "", 22f, UIKit.Ink, new Vector2(0.5f, 1f), new Vector2(0f, 12f), new Vector2(600f, 28f), TextAlignmentOptions.Bottom, true);
         _equippedName.characterSpacing = 8f;
         _equippedName.rectTransform.pivot = new Vector2(0.5f, 0f); // sit above the slots, not over them
-        _hotbarLabel = UIKit.Text(_hotbar, "HotbarLabel", "DRAG TO REARRANGE", 18f, UIKit.Accent,
+        _hotbarLabel = UIKit.Text(_hotbar, "HotbarLabel", "DRAG TO REARRANGE", 18f, Color.white,
             new Vector2(0.5f, 1f), new Vector2(0f, 12f), new Vector2(700f, 26f), TextAlignmentOptions.Bottom, true).gameObject;
         _hotbarLabel.GetComponent<TextMeshProUGUI>().characterSpacing = 4f;
         ((RectTransform)_hotbarLabel.transform).pivot = new Vector2(0.5f, 0f);
@@ -188,7 +186,7 @@ public class InventoryUI : MonoBehaviour
         _panel = panel.gameObject;
 
         // Tabs.
-        string[] names = { "INVENTORY", "OBJECTIVES" };
+        string[] names = { "INVENTORY", "MAP" };
         _pages = new RectTransform[names.Length];
         _tabLabels = new TextMeshProUGUI[names.Length];
         _tabLines = new RectTransform[names.Length];
@@ -232,7 +230,7 @@ public class InventoryUI : MonoBehaviour
         Divider(panel, -96f);
 
         BuildInventoryPage(_pages[InventoryTab]);
-        BuildObjectivesPage(_pages[ObjectivesTab]);
+        BuildMapPage(_pages[MapTab]);
         ShowTab(InventoryTab);
 
         _panelFade.Show(false, true);
@@ -274,12 +272,11 @@ public class InventoryUI : MonoBehaviour
         _description.textWrappingMode = TextWrappingModes.Normal;
     }
 
-    void BuildObjectivesPage(RectTransform page)
+    void BuildMapPage(RectTransform page)
     {
-        Section(page, "CURRENT OBJECTIVE", -112f, UIKit.Accent);
-        _objText = UIKit.Text(page, "Objective", "", 25f, UIKit.Ink, new Vector2(0f, 1f), new Vector2(46f, -148f), new Vector2(770f, 92f), TextAlignmentOptions.TopLeft);
-        _objText.textWrappingMode = TextWrappingModes.Normal;
-        _objText.lineSpacing = -6f;
+        var map = GetComponent<ExplorationMap>();
+        if (map == null) map = gameObject.AddComponent<ExplorationMap>();
+        MapView.Build(page, map, transform, _tutorial);
     }
 
     void ShowTab(int tab)
@@ -295,17 +292,6 @@ public class InventoryUI : MonoBehaviour
         }
         // Don't leave the clicked tab selected (it would swallow its hover highlight and react to Enter/Space).
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
-        if (tab == ObjectivesTab) RefreshObjectives();
-    }
-
-    void RefreshObjectives()
-    {
-        if (_tutorial == null)
-        {
-            SetText(_objText, "Fix your ship: find the <color=#FFB547>Power Gear</color> and fit it in the wall socket.");
-            return;
-        }
-        SetText(_objText, _tutorial.CurrentObjective);
     }
 
     static void SetText(TextMeshProUGUI t, string s)
@@ -360,8 +346,8 @@ public class InventoryUI : MonoBehaviour
         // Oxygen canisters.
         int cans = inventory.Canisters;
         _canisterText.text = $"<b>{cans} / {inventory.maxCanisters}</b>     " +
-                             (cans > 0 ? $"Press {UIKit.Key("Q")} to use one: fills your tank and stops oxygen loss for 2 minutes."
-                                       : "None - blue canisters lie around the map. They don't need a hotbar slot.");
+                             (cans > 0 ? $"Press {KeyBindings.Hint(Bind.Canister)} to use one: fills your tank and stops oxygen loss for 2 minutes."
+                                       : "");
         _canisterIcon.color = cans > 0 ? UIKit.Oxygen : UIKit.InkFaint;
         RefreshBatteries();
 
@@ -410,8 +396,8 @@ public class InventoryUI : MonoBehaviour
         _chargeFill.color = barColor;
         _chargeFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(w, ChargeBarHeight), ChargeBarHeight);
         SetText(_chargeText, $"{charge} / 100");
-        // Without Recharge When Off a part-used battery just waits (it doesn't charge back up).
-        SetText(_chargeStatus, _nv.IsOn ? "IN USE" : _nv.IsFlat ? "FLAT" : charge >= 100 ? "FULL" : _nv.rechargeWhenOff ? "CHARGING" : "OFF");
+        // Without Recharge When Off a part-used battery just waits (it doesn't charge back up), so it shows no status.
+        SetText(_chargeStatus, _nv.IsOn ? "IN USE" : _nv.IsFlat ? "FLAT" : charge >= 100 ? "FULL" : _nv.rechargeWhenOff ? "CHARGING" : "");
         _chargeStatus.color = _nv.IsOn ? UIKit.NightVision : _nv.IsFlat ? UIKit.Danger : UIKit.InkDim;
     }
 
@@ -421,11 +407,10 @@ public class InventoryUI : MonoBehaviour
         if (kb != null && !PauseMenu.IsPaused)
         {
             bool blocked = (_health != null && _health.IsDead) || (_oxygen != null && _oxygen.IsDepleted);
-            if (kb[toggleKey].wasPressedThisFrame && !blocked) SetOpen(!IsOpen);
+            if (KeyBindings.Pressed(Bind.Inventory) && !blocked) SetOpen(!IsOpen);
             else if (IsOpen && (kb.escapeKey.wasPressedThisFrame || blocked)) SetOpen(false);
         }
 
-        if (IsOpen && _tab == ObjectivesTab) RefreshObjectives();
         if (IsOpen && _tab == InventoryTab) RefreshBatteries();
 
         // Crosshair while an item that wants one is equipped.
@@ -441,7 +426,7 @@ public class InventoryUI : MonoBehaviour
         // (kept clear of the tutorial / objective card in the top-left corner)
         UIKit.FitTopMessage(_toastBox, _toast, -86f, 70f, 50f, 1500f, ref _toastFitted);
 
-        // "[RMB] pick up ..." when looking at something you can pick up,
+        // "[LMB] pick up ..." when looking at something you can pick up,
         // or "Move closer ..." when it's further away than the interactor's pickup range.
         string hint = "";
         bool holding = _interactor != null && _interactor.HeldBody != null;
@@ -462,17 +447,17 @@ public class InventoryUI : MonoBehaviour
                 var g = hit.collider.GetComponentInParent<Grabbable>();
                 var nvb = hit.collider.GetComponentInParent<NightVisionBattery>();
                 if (nvb != null && !nvb.Taken)
-                    hint = inRange ? $"{UIKit.Key("RMB")}  {nvb.Hint}" : "MOVE CLOSER TO TAKE THE BATTERY";
+                    hint = inRange ? $"{UIKit.Key("LMB")}  {nvb.Hint}" : "MOVE CLOSER TO TAKE THE BATTERY";
                 else if (p != null && p.item != null)
-                    hint = inRange ? $"{UIKit.Key("RMB")}  PICK UP  <color=#{UIKit.AccentHex}>{p.Label}</color>" : $"MOVE CLOSER TO PICK UP  {p.Label}";
+                    hint = inRange ? $"{UIKit.Key("LMB")}  PICK UP  <color=#{UIKit.AccentHex}>{p.Label}</color>" : $"MOVE CLOSER TO PICK UP  {p.Label}";
                 else if (f != null)
                     hint = inRange ? FormatHint(f.HintFor(inventory)) : "MOVE CLOSER";
                 else if (g != null && _interactor != null && g.GetComponent<Rigidbody>().mass <= _interactor.maxGrabMass)
-                    hint = inRange ? $"{UIKit.Key("RMB")}  PICK UP" : "MOVE CLOSER TO PICK UP";
+                    hint = inRange ? $"{UIKit.Key("LMB")}  PICK UP" : "MOVE CLOSER TO PICK UP";
             }
         }
         else if (holding && !IsOpen)
-            hint = $"{UIKit.Key("LMB")} THROW   {UIKit.Key("RMB")} DROP   {UIKit.Key("R")} TURN";
+            hint = $"{UIKit.Key("RMB")} THROW   {UIKit.Key("LMB")} DROP   {KeyBindings.Hint(Bind.Turn)} TURN";
         if (hint.Length > 0)
         {
             _hint.text = hint;
@@ -481,12 +466,12 @@ public class InventoryUI : MonoBehaviour
         _hintFade.Show(hint.Length > 0);
     }
 
-    // "Right-click: insert X" -> "[RMB]  INSERT X"
+    // "Left-click: insert X" -> "[LMB]  INSERT X"
     static string FormatHint(string s)
     {
         if (string.IsNullOrEmpty(s)) return "";
-        const string rc = "Right-click: ";
-        return s.StartsWith(rc) ? $"{UIKit.Key("RMB")}  {s.Substring(rc.Length).ToUpperInvariant()}" : s.ToUpperInvariant();
+        const string lc = "Left-click: ";
+        return s.StartsWith(lc) ? $"{UIKit.Key("LMB")}  {s.Substring(lc.Length).ToUpperInvariant()}" : s.ToUpperInvariant();
     }
 
     void SetOpen(bool open)

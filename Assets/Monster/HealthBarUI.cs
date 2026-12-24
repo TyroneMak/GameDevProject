@@ -35,9 +35,11 @@ public class HealthBarUI : MonoBehaviour
         _arc = VitalsGauge.Arc("Health Arc", VitalsGauge.Diameter - 40f, 11f, fillColor);
         _value = VitalsGauge.Row(1, "HEALTH", fillColor, out _);
 
-        _death = OxygenBarUI.BuildEndScreen(UIKit.Hud, "YOU DIED", "The creatures hunt by your flashlight - switch it off " + UIKit.Key("F") + " to hide.",
+        _death = OxygenBarUI.BuildEndScreen(UIKit.Hud, "YOU DIED", DeathText,
             fillColor, out _deathFade);
     }
+
+    static string DeathText => "The creatures hunt by your flashlight - switch it off " + KeyBindings.Hint(Bind.Flashlight) + " to hide.";
 
     void Update()
     {
@@ -59,6 +61,7 @@ public class HealthBarUI : MonoBehaviour
 
         if (health.IsDead && !_death.activeSelf)
         {
+            OxygenBarUI.SetEndSubtitle(_death, DeathText);
             _death.SetActive(true);
             _deathFade.Show(true);
             Cursor.lockState = CursorLockMode.None;

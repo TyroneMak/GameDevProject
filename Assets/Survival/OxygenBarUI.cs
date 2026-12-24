@@ -58,8 +58,18 @@ public class OxygenBarUI : MonoBehaviour
         _warningFade.Show(false, true);
 
         // Out-of-oxygen screen.
-        _fail = BuildEndScreen(UIKit.Hud, "OUT OF OXYGEN", "Your tank ran dry. Next time get back inside the ship to refill, or use a canister " + UIKit.Key("Q") + ".",
+        _fail = BuildEndScreen(UIKit.Hud, "OUT OF OXYGEN", FailText,
             lowColor, out _failFade);
+    }
+
+    static string FailText => "Your tank ran dry. Next time get back inside the ship to refill, or use a canister " + KeyBindings.Hint(Bind.Canister) + ".";
+
+    // The end screens are built at the start, so the key they name is filled in again when one is shown.
+    public static void SetEndSubtitle(GameObject screen, string subtitle)
+    {
+        var t = screen != null ? screen.transform.Find("Band/Subtitle") : null;
+        var text = t != null ? t.GetComponent<TextMeshProUGUI>() : null;
+        if (text != null) text.text = subtitle;
     }
 
     public static GameObject BuildEndScreen(RectTransform parent, string title, string subtitle, Color color, out UIFade fade)
@@ -124,7 +134,7 @@ public class OxygenBarUI : MonoBehaviour
         _rowValue.color = c;
 
         int cans = inventory != null ? inventory.Canisters : 0;
-        _canisters.text = cans > 0 ? $"x{cans}  {UIKit.Key("Q")}" : "x0";
+        _canisters.text = cans > 0 ? $"x{cans}  {KeyBindings.Hint(Bind.Canister)}" : "x0";
         _canisters.color = cans > 0 ? UIKit.Ink : UIKit.InkFaint;
         _canisterIcon.color = cans > 0 ? fillColor : UIKit.InkFaint;
 
@@ -132,7 +142,7 @@ public class OxygenBarUI : MonoBehaviour
         if (low && !oxygen.IsDepleted)
         {
             _warning.text = cans > 0
-                ? $"LOW OXYGEN  -  press {UIKit.Key("Q")} to use a canister, or get back inside the ship"
+                ? $"LOW OXYGEN  -  press {KeyBindings.Hint(Bind.Canister)} to use a canister, or get back inside the ship"
                 : "LOW OXYGEN  -  get back inside the ship to refill";
             _warning.alpha = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f);
             UIKit.FitTopMessage((RectTransform)_warning.transform.parent, _warning, -150f, 60f, 54f, 1100f, ref _warningFitted);
@@ -141,6 +151,7 @@ public class OxygenBarUI : MonoBehaviour
 
         if (oxygen.IsDepleted && !_fail.activeSelf)
         {
+            SetEndSubtitle(_fail, FailText);
             _fail.SetActive(true);
             _failFade.Show(true);
             Cursor.lockState = CursorLockMode.None;

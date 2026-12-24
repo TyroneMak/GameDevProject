@@ -12,8 +12,6 @@ public class OxygenSystem : MonoBehaviour
     public float fullTankSeconds = 300f;
     [Tooltip("Oxygen gained per second inside a refill zone.")]
     public float refillPerSecond = 30f;
-    [Tooltip("Drain multiplier while sprinting (needs StaminaSystem on the player). 1 = no extra drain.")]
-    public float sprintDrainMultiplier = 1.5f;
     [Range(0f, 1f)] public float lowOxygenThreshold = 0.25f;
 
     [Header("Failure")]
@@ -32,13 +30,11 @@ public class OxygenSystem : MonoBehaviour
 
     float DrainPerSecond => fullTankSeconds > 0f ? maxOxygen / fullTankSeconds : 0f;
 
-    StaminaSystem _stamina;
     bool _warnedLow;
 
     void Awake()
     {
         Current = maxOxygen;
-        _stamina = GetComponent<StaminaSystem>();
     }
 
     void Start()
@@ -90,8 +86,7 @@ public class OxygenSystem : MonoBehaviour
         }
         else
         {
-            float mult = _stamina != null && _stamina.IsSprinting ? sprintDrainMultiplier : 1f;
-            Current = Mathf.Max(0f, Current - DrainPerSecond * mult * Time.deltaTime);
+            Current = Mathf.Max(0f, Current - DrainPerSecond * Time.deltaTime);
         }
 
         if (IsLow && !_warnedLow)

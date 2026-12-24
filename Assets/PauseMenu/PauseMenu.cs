@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using StarterAssets;
 using TMPro;
@@ -20,7 +22,7 @@ public class PauseMenu : MonoBehaviour
     StarterAssetsInputs _inputs;
     GameObject _root;
     UIFade _fade;
-    GameObject _settingsPage, _controlsPage;
+    GameObject _settingsPage, _controlsPage, _confirm;
     float _timeScale = 1f;
     bool _hadLock;
     int _openedFrame = -1;
@@ -42,10 +44,20 @@ public class PauseMenu : MonoBehaviour
         UIKit.EnsureEventSystem();
         Build();
         _root.SetActive(false);
+        KeyBindings.Changed += RefreshKeys;
+    }
+
+    void Start()
+    {
+        // After every OnEnable, so PlayerInput has its actions ready.
+        var playerInput = GetComponent<PlayerInput>();
+        _actions = playerInput != null ? playerInput.actions : null;
+        KeyBindings.ApplyTo(_actions);
     }
 
     void OnDestroy()
     {
+        KeyBindings.Changed -= RefreshKeys;
         if (!IsPaused) return;
         IsPaused = false;
         Time.timeScale = 1f;
@@ -62,10 +74,12 @@ public class PauseMenu : MonoBehaviour
 
         if (IsPaused)
         {
+            if (_listening != null) { ListenForKey(kb); return; }
             if (esc && Time.frameCount != _openedFrame)
             {
-                // Esc on a sub-page goes back to the main menu first.
-                if (_settingsPage.activeSelf || _controlsPage.activeSelf) ShowPage(null);
+                // Esc closes the restart question, then a sub-page, then the menu.
+                if (_confirm.activeSelf) ShowRestartConfirm(false);
+                else if (_settingsPage.activeSelf || _controlsPage.activeSelf) ShowPage(null);
                 else Resume();
             }
             return;
@@ -98,6 +112,7 @@ public class PauseMenu : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         ShowPage(null);
+        _confirm.SetActive(false);
         ShowHud(false);
         _root.SetActive(true);
         _fade.Show(false, true);
@@ -108,6 +123,7 @@ public class PauseMenu : MonoBehaviour
     public void Resume()
     {
         if (!IsPaused) return;
+        StopListening(null);
         IsPaused = false;
         Time.timeScale = _timeScale;
         AudioListener.pause = false;
@@ -146,6 +162,13 @@ public class PauseMenu : MonoBehaviour
         SceneManager.LoadScene(scene.buildIndex >= 0 ? scene.buildIndex : 0);
     }
 
+    void ShowRestartConfirm(bool show)
+    {
+        StopListening(null);
+        _confirm.SetActive(show);
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+    }
+
     void ReplayTutorial()
     {
         Resume();
@@ -155,6 +178,7 @@ public class PauseMenu : MonoBehaviour
 
     void ShowPage(GameObject page)
     {
+        StopListening(null);
         _settingsPage.SetActive(page == _settingsPage);
         _controlsPage.SetActive(page == _controlsPage);
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
@@ -202,7 +226,7 @@ public class PauseMenu : MonoBehaviour
         UIKit.Button(list, "Resume", Resume, new Vector2(440f, 66f), true);
         UIKit.Button(list, "Settings", () => ShowPage(_settingsPage.activeSelf ? null : _settingsPage), new Vector2(440f, 66f));
         UIKit.Button(list, "Controls", () => ShowPage(_controlsPage.activeSelf ? null : _controlsPage), new Vector2(440f, 66f));
-        UIKit.Button(list, "Restart", RestartGame, new Vector2(440f, 66f));
+        UIKit.Button(list, "Restart", () => ShowRestartConfirm(true), new Vector2(440f, 66f));
 
         UIKit.Text(side, "Note", "Restart starts the game over from the beginning.", 18f, UIKit.InkFaint, new Vector2(0f, 0f), new Vector2(86f, 110f), new Vector2(480f, 26f), TextAlignmentOptions.BottomLeft);
         UIKit.Text(side, "Hint", UIKit.Key("Esc") + "  RESUME", 20f, UIKit.InkDim, new Vector2(0f, 0f), new Vector2(86f, 64f), new Vector2(480f, 28f), TextAlignmentOptions.BottomLeft, true)
@@ -210,6 +234,39 @@ public class PauseMenu : MonoBehaviour
 
         _settingsPage = BuildSettings(canvas);
         _controlsPage = BuildControls(canvas);
+        _confirm = BuildRestartConfirm(canvas);
+    }
+
+    // "Are you sure?" box in front of everything, so Restart can't wipe a run by a stray click.
+    GameObject BuildRestartConfirm(RectTransform canvas)
+    {
+        var root = UIKit.Rect("Restart Confirm", canvas); UIKit.Stretch(root);
+        UIKit.Img(root, null, new Color(0f, 0f, 0f, 0.6f)).raycastTarget = true; // blocks the menu behind it
+
+        var box = UIKit.Rect("Box", root, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640f, 300f));
+        UIKit.Panel(box, new Color(0.02f, 0.035f, 0.05f, 0.97f));
+        var h = UIKit.Text(box, "Heading", "RESTART?", 40f, UIKit.Ink, new Vector2(0f, 1f), new Vector2(50f, -34f), new Vector2(540f, 48f), TextAlignmentOptions.TopLeft, true);
+        h.characterSpacing = 12f;
+        var line = UIKit.Rect("Line", box, new Vector2(0f, 1f), new Vector2(52f, -90f), new Vector2(90f, 3f));
+        UIKit.Img(line, null, UIKit.Accent);
+        var body = UIKit.Text(box, "Body", "Are you sure? The game starts over from the beginning and everything you've done so far is lost.",
+            22f, UIKit.InkDim, new Vector2(0f, 1f), new Vector2(50f, -112f), new Vector2(540f, 70f), TextAlignmentOptions.TopLeft);
+        body.textWrappingMode = TextWrappingModes.Normal;
+
+        var cancel = UIKit.Button(box, "Cancel", () => ShowRestartConfirm(false), new Vector2(250f, 60f), true);
+        UIKit.Place((RectTransform)cancel.transform, new Vector2(0f, 0f), new Vector2(50f, 40f), new Vector2(250f, 60f));
+        var restart = UIKit.Button(box, "Restart", () => { _confirm.SetActive(false); RestartGame(); }, new Vector2(250f, 60f));
+        UIKit.Place((RectTransform)restart.transform, new Vector2(1f, 0f), new Vector2(-50f, 40f), new Vector2(250f, 60f));
+        foreach (var b in new[] { cancel, restart })
+        {
+            b.navigation = new Navigation { mode = Navigation.Mode.None };
+            var label = b.GetComponentInChildren<TextMeshProUGUI>();
+            label.fontSize = 24f;
+            label.characterSpacing = 5f;
+        }
+
+        root.gameObject.SetActive(false);
+        return root.gameObject;
     }
 
     RectTransform Page(RectTransform canvas, string name, string heading, float height)
@@ -247,38 +304,171 @@ public class PauseMenu : MonoBehaviour
         return page.gameObject;
     }
 
+    // ------------------------------------------------------------------ controls page
+    // Orange keys can be changed: click one, then press the new key. Grey ones (mouse buttons, Esc) are fixed.
+    class KeySlot
+    {
+        public Bind bind;
+        public TextMeshProUGUI label;
+        public bool wide;
+    }
+
+    const string KeysHelp = "Click an orange key to change it, then press the new key.";
+    readonly List<KeySlot> _keySlots = new List<KeySlot>();
+    readonly List<(TextMeshProUGUI text, Func<string> make)> _actionTexts = new List<(TextMeshProUGUI, Func<string>)>();
+    TextMeshProUGUI _keysNote;
+    KeySlot _listening;
+    int _listenFrame;
+    InputActionAsset _actions;
+
     GameObject BuildControls(RectTransform canvas)
     {
-        var page = Page(canvas, "Controls Page", "CONTROLS", 840f);
-        string[,] rows =
-        {
-            { "W A S D", "Move" },
-            { "Mouse", "Look around" },
-            { "Shift", "Sprint (uses stamina; oxygen drains faster)" },
-            { "Space", "Jump" },
-            { "C", "Crouch on / off - Space or Shift also stands you up" },
-            { "F", "Flashlight on / off - the creatures see your light" },
-            { "N", "Night vision - batteries don't recharge; spares are in the ship's entrance" },
-            { "RMB / E", "Pick up / drop, collect items, use the ship socket" },
-            { "Hold RMB", "Push or pull something too heavy to lift" },
-            { "LMB", "Throw what you hold, fire the blaster, throw a grenade" },
-            { "R", "Turn a mirror or held object 45°" },
-            { "1  2  3", "Equip a hotbar slot" },
-            { "Q", "Use an oxygen canister" },
-            { "Tab", "Inventory and objectives (click the tabs at the top)" },
-            { "H", "Show / hide puzzle clues" },
-            { "Esc", "Pause menu" },
-        };
-        for (int i = 0; i < rows.GetLength(0); i++)
-        {
-            float y = -122f - i * 42f;
-            var key = UIKit.Rect("Key " + i, page, new Vector2(0f, 1f), new Vector2(50f, y), new Vector2(150f, 34f));
-            UIKit.Panel(key, new Color(1f, 0.71f, 0.28f, 0.1f), true, new Color(1f, 0.71f, 0.28f, 0.45f), 3f);
-            var kt = UIKit.Text(key, "Text", rows[i, 0], 20f, UIKit.Accent, TextAlignmentOptions.Center, true);
-            UIKit.Stretch(kt.rectTransform);
-            UIKit.Text(page, "Action " + i, rows[i, 1], 21f, UIKit.Ink, new Vector2(0f, 1f), new Vector2(222f, y - 2f), new Vector2(560f, 34f), TextAlignmentOptions.Left);
-        }
+        var page = Page(canvas, "Controls Page", "CONTROLS", 890f);
+        int r = 0;
+        Row(page, r++, () => "Move", null, Bind.Forward, Bind.Left, Bind.Back, Bind.Right);
+        Row(page, r++, () => "Look around", "Mouse");
+        Row(page, r++, () => "Sprint (uses stamina)", null, Bind.Sprint);
+        Row(page, r++, () => "Jump", null, Bind.Jump);
+        Row(page, r++, () => $"Crouch on / off ({KeyBindings.Name(Bind.Jump)} or {KeyBindings.Name(Bind.Sprint)} also stands you up)", null, Bind.Crouch);
+        Row(page, r++, () => "Flashlight on / off (the creatures see your light)", null, Bind.Flashlight);
+        Row(page, r++, () => "Night vision (batteries don't recharge; spares in the ship)", null, Bind.NightVision);
+        Row(page, r++, () => "Pick up / drop, collect items, use the ship socket", "LMB", Bind.Interact);
+        Row(page, r++, () => "Push or pull something too heavy to lift", "Hold LMB");
+        Row(page, r++, () => "Throw what you hold", "RMB");
+        Row(page, r++, () => "Fire the blaster, throw a grenade", "LMB");
+        Row(page, r++, () => "Turn a mirror or held object 45°", null, Bind.Turn);
+        Row(page, r++, () => "Equip a hotbar slot", null, Bind.Slot1, Bind.Slot2, Bind.Slot3);
+        Row(page, r++, () => "Use an oxygen canister", null, Bind.Canister);
+        Row(page, r++, () => "Inventory and map (click the tabs at the top)", null, Bind.Inventory);
+        Row(page, r++, () => "Show / hide puzzle clues", null, Bind.Clues);
+        Row(page, r++, () => "Pause menu", "Esc");
+
+        float footY = RowTop(r) - 14f;
+        _keysNote = UIKit.Text(page, "Keys Note", KeysHelp, 18f, UIKit.InkDim, new Vector2(0f, 1f), new Vector2(50f, footY), new Vector2(500f, 46f), TextAlignmentOptions.Left);
+        _keysNote.enableAutoSizing = true;
+        _keysNote.fontSizeMin = 13f;
+        _keysNote.fontSizeMax = 18f;
+        var reset = UIKit.Button(page, "Reset keys", ResetKeys, new Vector2(210f, 46f));
+        UIKit.Place((RectTransform)reset.transform, new Vector2(1f, 1f), new Vector2(-50f, footY), new Vector2(210f, 46f));
+        reset.navigation = new Navigation { mode = Navigation.Mode.None };
+        var resetLabel = reset.GetComponentInChildren<TextMeshProUGUI>();
+        resetLabel.fontSize = 20f;
+        resetLabel.characterSpacing = 4f;
+
+        RefreshKeys();
         page.gameObject.SetActive(false);
         return page.gameObject;
+    }
+
+    static float RowTop(int i) => -118f - i * 40f;
+
+    // One line: a fixed key (or none), the keys that can be changed, and what they do. They share a 180-wide column.
+    void Row(RectTransform page, int i, Func<string> action, string fixedKey, params Bind[] binds)
+    {
+        const float column = 180f, gap = 6f, height = 34f;
+        float y = RowTop(i);
+        int n = binds.Length + (fixedKey != null ? 1 : 0);
+        float w = (column - gap * (n - 1)) / n;
+        float x = 50f;
+        if (fixedKey != null)
+        {
+            var box = UIKit.Rect("Key " + i, page, new Vector2(0f, 1f), new Vector2(x, y), new Vector2(w, height));
+            UIKit.Panel(box, new Color(1f, 1f, 1f, 0.04f), true, new Color(1f, 1f, 1f, 0.2f), 3f);
+            KeyLabel(box, fixedKey, UIKit.InkDim);
+            x += w + gap;
+        }
+        foreach (var b in binds)
+        {
+            var box = UIKit.Rect("Key " + i + " " + b, page, new Vector2(0f, 1f), new Vector2(x, y), new Vector2(w, height));
+            var fill = UIKit.Panel(box, new Color(1f, 0.71f, 0.28f, 0.22f), true, new Color(1f, 0.71f, 0.28f, 0.5f), 3f);
+            fill.raycastTarget = true;
+            var button = box.gameObject.AddComponent<Button>();
+            button.targetGraphic = fill;
+            button.navigation = new Navigation { mode = Navigation.Mode.None }; // Space or Enter must not click it again
+            var cb = button.colors;
+            cb.normalColor = cb.selectedColor = new Color(1f, 1f, 1f, 0.5f);
+            cb.highlightedColor = cb.pressedColor = Color.white;
+            cb.colorMultiplier = 1f;
+            cb.fadeDuration = 0.08f;
+            button.colors = cb;
+            var slot = new KeySlot { bind = b, label = KeyLabel(box, "", UIKit.Accent), wide = w >= 120f };
+            button.onClick.AddListener(() => StartListening(slot));
+            _keySlots.Add(slot);
+            x += w + gap;
+        }
+        var t = UIKit.Text(page, "Action " + i, "", 21f, UIKit.Ink, new Vector2(0f, 1f), new Vector2(250f, y - 2f), new Vector2(520f, height), TextAlignmentOptions.Left);
+        t.enableAutoSizing = true; // long lines shrink instead of running past the panel
+        t.fontSizeMin = 14f;
+        t.fontSizeMax = 21f;
+        _actionTexts.Add((t, action));
+    }
+
+    static TextMeshProUGUI KeyLabel(RectTransform box, string text, Color color)
+    {
+        var t = UIKit.Text(box, "Text", text, 20f, color, TextAlignmentOptions.Center, true);
+        UIKit.Stretch(t.rectTransform, 3f);
+        t.enableAutoSizing = true;
+        t.fontSizeMin = 10f;
+        t.fontSizeMax = 20f;
+        return t;
+    }
+
+    void RefreshKeys()
+    {
+        foreach (var s in _keySlots)
+        {
+            if (s == _listening) continue;
+            s.label.text = KeyBindings.Name(s.bind);
+            s.label.color = UIKit.Accent;
+        }
+        foreach (var (text, make) in _actionTexts) text.text = make();
+        KeyBindings.ApplyTo(_actions);
+    }
+
+    void StartListening(KeySlot slot)
+    {
+        StopListening(null);
+        _listening = slot;
+        _listenFrame = Time.frameCount;
+        slot.label.text = slot.wide ? "PRESS A KEY" : "?";
+        slot.label.color = UIKit.Ink;
+        _keysNote.text = $"Press the new key for <color=#{UIKit.AccentHex}>{KeyBindings.Label(slot.bind).ToUpperInvariant()}</color>.   {UIKit.Key("Esc")} cancels.";
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+    }
+
+    void StopListening(string note)
+    {
+        _listening = null;
+        if (_keysNote == null) return;
+        RefreshKeys();
+        _keysNote.text = note ?? KeysHelp;
+    }
+
+    void ListenForKey(Keyboard kb)
+    {
+        var slot = _listening;
+        slot.label.alpha = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 8f);
+        if (kb == null || Time.frameCount == _listenFrame) return;
+        if (kb.escapeKey.wasPressedThisFrame) { StopListening(null); return; }
+        foreach (var key in kb.allKeys)
+        {
+            if (key == null || !key.wasPressedThisFrame || !KeyBindings.CanUse(key.keyCode)) continue;
+            Key k = key.keyCode, old = KeyBindings.Get(slot.bind);
+            int other = KeyBindings.UsedBy(k);
+            KeyBindings.Set(slot.bind, k);
+            string note = $"{KeyBindings.Label(slot.bind)} is now {UIKit.Key(KeyBindings.KeyName(k))}.";
+            if (other >= 0 && other != (int)slot.bind)
+                note += $"   {KeyBindings.Label((Bind)other)} moved to {UIKit.Key(KeyBindings.KeyName(old))}.";
+            StopListening(note);
+            return;
+        }
+    }
+
+    void ResetKeys()
+    {
+        StopListening(null);
+        KeyBindings.ResetAll();
+        _keysNote.text = "All keys are back to the defaults.";
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
     }
 }

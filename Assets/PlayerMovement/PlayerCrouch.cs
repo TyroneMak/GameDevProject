@@ -5,7 +5,6 @@ using UnityEngine.InputSystem;
 [DefaultExecutionOrder(-50)]
 public class PlayerCrouch : MonoBehaviour
 {
-    public Key key = Key.C;
     [Tooltip("Capsule height while crouched, as a fraction of the standing height.")]
     [Range(0.45f, 0.9f)] public float crouchHeight = 0.6f;
     [Tooltip("Move speed while crouched, as a fraction of the normal speed.")]
@@ -49,9 +48,8 @@ public class PlayerCrouch : MonoBehaviour
         if (_tpc == null || _input == null || !_tpc.enabled) return; // the controller is switched off when you die
         bool menu = PauseMenu.IsPaused || (_inv != null && _inv.IsOpen);
         bool climbing = _tpc.ExternalControl;
-        var kb = Keyboard.current;
 
-        if (!menu && !climbing && kb != null && kb[key].wasPressedThisFrame)
+        if (!menu && !climbing && KeyBindings.Pressed(Bind.Crouch))
         {
             if (IsCrouching) TryStand();
             else if (_tpc.Grounded) IsCrouching = true;

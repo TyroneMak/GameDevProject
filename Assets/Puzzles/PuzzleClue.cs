@@ -17,8 +17,10 @@ public class PuzzleClue : MonoBehaviour
     Bounds _area;
     Transform _player;
     Inventory _inv;
+    WalkInShipColliders _ship;
     float _timeNear, _solvedAt = -1f;
     int _shownClues = 1;
+    int _zone = -1;
 
     public bool Solved => (_well != null && _well.Solved) || (_plates != null && _plates.Solved);
     public bool InventoryOpen => _inv != null && _inv.IsOpen;
@@ -29,9 +31,10 @@ public class PuzzleClue : MonoBehaviour
         _plates = GetComponent<PlateGroup>();
         var cc = FindFirstObjectByType<CharacterController>();
         if (cc != null) { _player = cc.transform; _inv = cc.GetComponent<Inventory>(); }
+        _ship = FindFirstObjectByType<WalkInShipColliders>();
 
         bool any = false;
-        foreach (var r in GetComponentsInChildren<Renderer>(true))
+        foreach (var r in GetComponentsInChildren<Renderer>())
         {
             if (!any) { _area = r.bounds; any = true; }
             else _area.Encapsulate(r.bounds);
@@ -44,8 +47,42 @@ public class PuzzleClue : MonoBehaviour
     {
         if (_player == null) return false;
         Vector3 p = _player.position;
-        return p.x >= _area.min.x && p.x <= _area.max.x && p.z >= _area.min.z && p.z <= _area.max.z
-               && p.y >= _area.min.y - 1f && p.y <= _area.max.y + 1f;
+        if (InShip(p)) return false;
+        if (p.y < _area.min.y - 1f || p.y > _area.max.y + 1f) return false;
+        int zone = MazeZone();
+        if (zone > 0) return ExplorationMap.Instance.ZoneAt(p) == zone;
+        return p.x >= _area.min.x && p.x <= _area.max.x && p.z >= _area.min.z && p.z <= _area.max.z;
+    }
+
+    // The maze zone most of the puzzle's pieces stand in; 0 when there is no map or the puzzle is outside the zones.
+    int MazeZone()
+    {
+        var map = ExplorationMap.Instance;
+        if (map == null || map.MapData == null) return 0;
+        if (_zone >= 0) return _zone;
+        var votes = new int[ExplorationMap.Hub];
+        foreach (var r in GetComponentsInChildren<Renderer>())
+        {
+            int id = map.ZoneAt(r.bounds.center);
+            if (id > 0 && id < ExplorationMap.Hub) votes[id]++;
+        }
+        _zone = 0;
+        for (int i = 1; i < votes.Length; i++)
+            if (votes[i] > votes[_zone]) _zone = i;
+        return _zone;
+    }
+
+    bool InShip(Vector3 world)
+    {
+        if (_ship == null) return false;
+        Vector3 p = _ship.transform.InverseTransformPoint(world);
+        return InBox(p, _ship.innerMin, _ship.innerMax) || (_ship.addEntryCorridor && InBox(p, _ship.corridorMin, _ship.corridorMax));
+    }
+
+    static bool InBox(Vector3 p, Vector3 min, Vector3 max)
+    {
+        const float pad = 0.05f;
+        return p.x >= min.x - pad && p.x <= max.x + pad && p.y >= min.y - pad && p.y <= max.y + pad && p.z >= min.z - pad && p.z <= max.z + pad;
     }
 
     void Update()
@@ -86,17 +123,17 @@ public class PuzzleClue : MonoBehaviour
         var list = new List<string>();
         if (_well != null)
         {
-            list.Add($"Carry the glowing orange <b>Power Core</b> (south of here) to the round cradle next to the light emitter. {K("RMB")} picks things up and drops them.");
-            list.Add($"Put the two mirrors on the two glowing pads. Look at a mirror on a pad and press {K("R")} to turn it 45°.");
-            list.Add($"Switch your flashlight off {K("F")}: glowing arrows on the ground show which way the beam has to leave each pad.");
+            list.Add($"Carry the glowing orange <b>Power Core</b> (south of here) to the round cradle next to the light emitter. {K("LMB")} picks things up and drops them.");
+            list.Add($"Put the two mirrors on the two glowing pads. Look at a mirror on a pad and press {KeyBindings.Hint(Bind.Turn)} to turn it 45°.");
+            list.Add($"Switch your flashlight off {KeyBindings.Hint(Bind.Flashlight)}: glowing arrows on the ground show which way the beam has to leave each pad.");
             list.Add("The rock wall blocks the straight path. From the first pad the beam turns <b>north</b> to the second pad, then <b>west</b> to the receiver. Each mirror needs one turn.");
         }
         else if (_plates != null)
         {
             list.Add("Dots show what each plate wants: 3 dots = heavy, 2 = medium, 1 = light (up on the pillar). A plate glows cyan when the weight is right and flickers red when it's wrong.");
-            list.Add($"Use the cubes and the alien egg lying around. Small things can be carried {K("RMB")}; the big cube is too heavy - hold {K("RMB")} to push or pull it.");
+            list.Add($"Use the cubes and the alien egg lying around. Small things can be carried {K("LMB")}; the big cube is too heavy - hold {K("LMB")} to push or pull it.");
             list.Add("Same material, so bigger = heavier: the big cube goes on the heavy plate, the middle-sized cube on the medium plate.");
-            list.Add($"The light plate is on the pillar: carry the small cube or the egg, look up at the pillar and throw it with {K("LMB")}.");
+            list.Add($"The light plate is on the pillar: carry the small cube or the egg, look up at the pillar and throw it with {K("RMB")}.");
         }
         return list;
     }
@@ -117,6 +154,8 @@ public class ClueCard : MonoBehaviour
     TextMeshProUGUI _title, _solved, _clues, _foot;
     UnityEngine.UI.Image _edge;
     UIFade _fade, _tabFade;
+    TextMeshProUGUI _tabText;
+    Key _tabKey = Key.None;
 
     static ClueCard Instance
     {
@@ -153,8 +192,8 @@ public class ClueCard : MonoBehaviour
         _tab.gameObject.AddComponent<CanvasGroup>();
         _tabFade = _tab.gameObject.AddComponent<UIFade>();
         UIKit.Panel(_tab, UIKit.PanelFill);
-        var tt = UIKit.Text(_tab, "Text", UIKit.Key("H") + "  CLUES", 19f, UIKit.Ink, TextAlignmentOptions.Center, true);
-        UIKit.Stretch(tt.rectTransform);
+        _tabText = UIKit.Text(_tab, "Text", "", 19f, UIKit.Ink, TextAlignmentOptions.Center, true);
+        UIKit.Stretch(_tabText.rectTransform);
         _tabFade.Show(false, true);
     }
 
@@ -167,8 +206,12 @@ public class ClueCard : MonoBehaviour
 
     void Update()
     {
-        var kb = Keyboard.current;
-        if (kb != null && !PauseMenu.IsPaused && kb.hKey.wasPressedThisFrame && _claimFrame >= Time.frameCount - 1) Hidden = !Hidden;
+        if (!PauseMenu.IsPaused && KeyBindings.Pressed(Bind.Clues) && _claimFrame >= Time.frameCount - 1) Hidden = !Hidden;
+        if (_tabText != null && _tabKey != KeyBindings.Get(Bind.Clues))
+        {
+            _tabKey = KeyBindings.Get(Bind.Clues);
+            _tabText.text = KeyBindings.Hint(Bind.Clues) + "  CLUES";
+        }
     }
 
     void LateUpdate()
@@ -198,7 +241,7 @@ public class ClueCard : MonoBehaviour
                 sb.Append($"<color=#{UIKit.AccentHex}>{i + 1}.</color> {clues[i]}\n");
             Set(_clues, sb.ToString().TrimEnd('\n'), ref y, 12f);
             float next = p.NextClueIn;
-            Set(_foot, next >= 0f ? $"{UIKit.Key("H")} hide   ·   next clue in {Mathf.CeilToInt(next)} s" : $"{UIKit.Key("H")} hide   ·   all clues shown", ref y, 0f);
+            Set(_foot, next >= 0f ? $"{KeyBindings.Hint(Bind.Clues)} hide   ·   next clue in {Mathf.CeilToInt(next)} s" : $"{KeyBindings.Hint(Bind.Clues)} hide   ·   all clues shown", ref y, 0f);
         }
         _card.sizeDelta = new Vector2(520f, -y + 18f);
         _edge.color = Color.Lerp(UIKit.Edge, UIKit.Accent, _pulse);

@@ -1,0 +1,24 @@
+{
+    "items": [
+        {
+            "sand": "Assets/Environment/RockBase/Materials/Mountain_LowTex_SandBase.mat",
+            "path": "Assets/lowres mountains/Mountain_LowTex.mat",
+            "name": "Mountain_LowTex"
+        },
+        {
+            "sand": "Assets/Environment/RockBase/Materials/Crystal_SandBase.mat",
+            "path": "Assets/lowres crystal/Meshy_AI_alien_rock_model_1018171215_image-to-3d-texture.obj",
+            "name": "Material"
+        },
+        {
+            "sand": "Assets/Environment/RockBase/Materials/BigRock_SandBase.mat",
+            "path": "Assets/Big rocks/Meshy_AI_dark_mountain_rocks_2_1018155519_texture.obj",
+            "name": "Material"
+        },
+        {
+            "sand": "Assets/Environment/RockBase/Materials/CrystalTree_SandBase.mat",
+            "path": "Assets/Meshy_AI_RemeshedVolumetricCrystalTree_20261224_texture_remesh_tri_obj/Meshy_AI_RemeshedVolumetricCrystalTree_20261224_texture_remesh_tri.obj",
+            "name": "Material"
+        }
+    ]
+}

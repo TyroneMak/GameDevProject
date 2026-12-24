@@ -67,7 +67,6 @@ public class PlayerFlashlight : MonoBehaviour
     public float stutterInterval = 0f;
 
     [Header("Input & audio")]
-    public Key toggleKey = Key.F;
     [Tooltip("While a hotbar tool (the blaster, grenades) is in the right hand, the flashlight moves to the left hand.")]
     public bool leftHandWhenToolHeld = true;
     [Tooltip("Where the flashlight sits in view while it's in the left hand (mirror of View Offset).")]
@@ -219,8 +218,7 @@ public class PlayerFlashlight : MonoBehaviour
 
     void Update()
     {
-        var kb = Keyboard.current;
-        if (kb != null && !PauseMenu.IsPaused && kb[toggleKey].wasPressedThisFrame) Toggle();
+        if (!PauseMenu.IsPaused && KeyBindings.Pressed(Bind.Flashlight)) Toggle();
 
         // Ramp brightness: quick fade-in like a real bulb, near-instant off.
         float target = IsOn ? 1f : 0f;

@@ -10,7 +10,6 @@ public class Inventory : MonoBehaviour
 
     [Header("Oxygen canisters")]
     [Min(1)] public int maxCanisters = 3;
-    public Key useCanisterKey = Key.Q;
     public int Canisters { get; private set; }
     InventoryItem _canisterItem;
 
@@ -49,7 +48,7 @@ public class Inventory : MonoBehaviour
     public event Action<string> Message;
     public event Action<InventoryItem> Used;
 
-    static readonly Key[] SlotKeys = { Key.Digit1, Key.Digit2, Key.Digit3 };
+    static readonly Bind[] SlotKeys = { Bind.Slot1, Bind.Slot2, Bind.Slot3 };
 
     void Awake()
     {
@@ -153,12 +152,12 @@ public class Inventory : MonoBehaviour
         {
             if (Canisters >= maxCanisters)
             {
-                Notify($"You can't carry more {item.displayName}s ({Canisters}/{maxCanisters}) - press Q to use one");
+                Notify($"You can't carry more {item.displayName}s ({Canisters}/{maxCanisters}) - press {KeyBindings.Name(Bind.Canister)} to use one");
                 return false;
             }
             Canisters++;
             _canisterItem = item;
-            Notify($"Picked up {item.displayName} ({Canisters}/{maxCanisters}). Press Q to use it." +
+            Notify($"Picked up {item.displayName} ({Canisters}/{maxCanisters}). Press {KeyBindings.Name(Bind.Canister)} to use it." +
                    (unlocked ? $"  {unlockedSlots} hotbar slots unlocked." : ""));
             return true;
         }
@@ -219,7 +218,7 @@ public class Inventory : MonoBehaviour
         var kb = Keyboard.current;
         if (kb == null || PauseMenu.IsPaused) return;
         for (int i = 0; i < SlotKeys.Length; i++)
-            if (kb[SlotKeys[i]].wasPressedThisFrame) ToggleEquip(i);
-        if (kb[useCanisterKey].wasPressedThisFrame && !IsOpen) UseCanister();
+            if (KeyBindings.Pressed(SlotKeys[i])) ToggleEquip(i);
+        if (KeyBindings.Pressed(Bind.Canister) && !IsOpen) UseCanister();
     }
 }

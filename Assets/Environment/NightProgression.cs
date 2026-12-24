@@ -67,7 +67,10 @@ public class NightProgression : MonoBehaviour
 
     [Header("Fog (visibility)")]
     public bool useFog = true;
-    public Color fogColor = new Color(0.01f, 0.012f, 0.024f);
+    [Tooltip("Haze colour at the start of the night: dark maroon, so far rock stays a dark shape. The red glow comes from the Red Glow lights and haze.")]
+    public Color fogColor = new Color(0.08f, 0.014f, 0.022f);
+    [Tooltip("Haze colour at full darkness. The red burns down so the end of the night is darker.")]
+    public Color endFogColor = new Color(0.04f, 0.007f, 0.012f);
     public float startFogDensity = 0.02f;
     [Tooltip("Higher = shorter view distance at the end. Roughly 1 / density units of visibility.")]
     public float endFogDensity = 0.3f;
@@ -306,7 +309,7 @@ public class NightProgression : MonoBehaviour
         if (useFog)
         {
             RenderSettings.fogDensity = Mathf.Lerp(Mathf.Lerp(startFogDensity, endFogDensity, t * t), dayFogDensity, day) * FogScale;
-            RenderSettings.fogColor = Color.Lerp(fogColor, dayFogColor, day);
+            RenderSettings.fogColor = Color.Lerp(Color.Lerp(fogColor, endFogColor, t), dayFogColor, day);
         }
 
         if (_vig != null)

@@ -3,12 +3,10 @@ using System.Collections.Generic;
 using StarterAssets;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public class TutorialSystem : MonoBehaviour
 {
-    public Key skipKey = Key.Enter;
     public bool runAtStart = true;
     [Tooltip("Seconds after the game starts before the first step shows.")]
     public float startDelay = 1.2f;
@@ -16,10 +14,13 @@ public class TutorialSystem : MonoBehaviour
     public bool showObjectiveMarker = true;
     [Tooltip("World units to in-game metres for the marker distance (the player is 0.1 units tall, about 1.8 m).")]
     public float metresPerUnit = 18f;
-    [Tooltip("Seconds the objective card stays up after the objective changes. It's always on Tab → OBJECTIVES.")]
+    [Tooltip("Seconds the objective card stays up after the objective changes.")]
     public float objectiveShowSeconds = 10f;
 
     static bool _doneThisSession;
+    // Set once the tutorial has been finished (or was never going to run). Replaying it from the pause menu
+    // doesn't lock the ship door again.
+    static bool _shipUnlocked;
     static readonly HashSet<string> TipsShown = new HashSet<string>();
 
     // ------------------------------------------------------------------ player bits
@@ -39,8 +40,11 @@ public class TutorialSystem : MonoBehaviour
     Lightwell _lightwell;
     MonsterTerritory[] _territories;
     MonsterAI[] _monsters;
+    readonly List<SlidingDoor> _shipDoors = new List<SlidingDoor>();
     NightProgression _night;
     PlateGroup _plates;
+    WalkInShipColliders _ship;
+    ExplorationMap _map;
 
     // ------------------------------------------------------------------ steps
     class Step
@@ -59,7 +63,6 @@ public class TutorialSystem : MonoBehaviour
     Vector3 _lastPos;
     int _flashToggles, _nvToggles;
     bool _lastFlash, _lastNv, _invWasOpen, _invClosedAfterOpen;
-    int _startSlot;
 
     // ------------------------------------------------------------------ ui
     RectTransform _canvas, _card, _progress, _arrow, _tip, _marker;
@@ -91,6 +94,16 @@ public class TutorialSystem : MonoBehaviour
         _cam = GetComponentInChildren<Camera>();
         BuildUI();
         DefineSteps();
+        KeyBindings.Changed += RedefineSteps;
+    }
+
+    void OnDestroy() => KeyBindings.Changed -= RedefineSteps;
+
+    // The step texts name the keys, so they are written again when a key is changed in the pause menu.
+    void RedefineSteps()
+    {
+        _steps.Clear();
+        DefineSteps();
     }
 
     void Start()
@@ -103,9 +116,22 @@ public class TutorialSystem : MonoBehaviour
         _monsters = FindObjectsByType<MonsterAI>(FindObjectsSortMode.None);
         _night = FindFirstObjectByType<NightProgression>();
         _plates = FindFirstObjectByType<PlateGroup>();
+        _ship = FindFirstObjectByType<WalkInShipColliders>();
+        _map = GetComponent<ExplorationMap>();
         _started = Time.time;
-        if (!runAtStart || _doneThisSession) _index = _steps.Count; // straight to the objective
+        if (!runAtStart || _doneThisSession) { _index = _steps.Count; _shipUnlocked = true; } // straight to the objective
         else _index = -1; // starts after the delay
+
+        // The ship door stays shut until the tutorial is done, so it all happens inside the ship.
+        Transform ship = _fixture != null ? _fixture.transform.root : null;
+        foreach (var d in FindObjectsByType<SlidingDoor>(FindObjectsSortMode.None))
+            if (ship == null || d.transform.root == ship) _shipDoors.Add(d);
+        SetDoorsLocked(!_shipUnlocked);
+    }
+
+    void SetDoorsLocked(bool locked)
+    {
+        foreach (var d in _shipDoors) if (d != null) d.Locked = locked;
     }
 
     public string CurrentObjective => Objective(out _, out _);
@@ -124,46 +150,42 @@ public class TutorialSystem : MonoBehaviour
     void DefineSteps()
     {
         string K(string k) => UIKit.Key(k);
-        _steps.Add(new Step { text = $"Move the {K("Mouse")} to look around.", done = () => _lookAcc > 90f });
-        _steps.Add(new Step { text = $"Walk with {K("W")} {K("A")} {K("S")} {K("D")}.", done = () => _moveAcc > 0.35f });
         _steps.Add(new Step
         {
-            text = $"Hold {K("Shift")} while walking to sprint. Sprinting uses stamina (the inner yellow ring) and makes oxygen run out faster.",
-            done = () => _sprintTime > 0.8f, pointAt = () => VitalsGauge.Root
+            text = $"Move the {K("Mouse")} to look around and walk with {KeyBindings.Hint(Bind.Forward)} {KeyBindings.Hint(Bind.Left)} {KeyBindings.Hint(Bind.Back)} {KeyBindings.Hint(Bind.Right)}.",
+            done = () => _lookAcc > 45f && _moveAcc > 0.15f
         });
-        _steps.Add(new Step { text = $"Press {K("Space")} to jump. {K("C")} crouches, to get under low things.", done = () => _tpc != null ? !_tpc.Grounded && _cc != null && _cc.velocity.y > 0.05f : _inputs != null && _inputs.jump });
         _steps.Add(new Step
         {
-            text = $"Your flashlight is always with you - it doesn't take a hotbar slot. Press {K("F")} to switch it off, then {K("F")} again to switch it on. " +
-                   "<color=#FF7A5C>The creatures hunt by your light</color> - turn it off to hide.",
+            text = $"Hold {KeyBindings.Hint(Bind.Sprint)} while walking to sprint. It uses stamina (the inner yellow ring).",
+            done = () => _sprintTime > 0.4f, pointAt = () => VitalsGauge.Root
+        });
+        _steps.Add(new Step { text = $"Press {KeyBindings.Hint(Bind.Jump)} to jump. {KeyBindings.Hint(Bind.Crouch)} crouches under low things.", done = () => _tpc != null ? !_tpc.Grounded && _cc != null && _cc.velocity.y > 0.05f : _inputs != null && _inputs.jump });
+        _steps.Add(new Step
+        {
+            text = $"Press {KeyBindings.Hint(Bind.Flashlight)} twice to switch your flashlight off and on. <color=#FF7A5C>The creatures hunt by your light</color> - turn it off to hide.",
             done = () => _flashToggles >= 2 || _flashlight == null
         });
         _steps.Add(new Step
         {
-            text = $"Press {K("N")} for night vision: see in the dark without giving yourself away. It runs on a battery - {K("N")} again turns it off.",
-            done = () => _nvToggles >= 2 || _nvOnTime > 5f || _nv == null, pointAt = NightVisionRow
+            text = $"Press {KeyBindings.Hint(Bind.NightVision)} for night vision: see in the dark without your light. It runs on a battery.",
+            done = () => _nvToggles >= 1 || _nv == null, pointAt = NightVisionRow
         });
         _steps.Add(new Step
         {
-            text = $"Press {K("Tab")} to open your inventory. The <b>OBJECTIVES</b> tab at its top shows your current objective. {K("Tab")} again closes it.",
+            text = $"Press {KeyBindings.Hint(Bind.Inventory)} to open your inventory and map, then {KeyBindings.Hint(Bind.Inventory)} to close it. Tools go on the hotbar: {KeyBindings.Hint(Bind.Slot1)} {KeyBindings.Hint(Bind.Slot2)} {KeyBindings.Hint(Bind.Slot3)}.",
             done = () => _invClosedAfterOpen || _inv == null, pointAt = () => _invUI != null ? _invUI.HotbarRect : null
         });
         _steps.Add(new Step
         {
-            text = $"Tools you pick up go on the hotbar - it starts empty. Press {K("1")} {K("2")} {K("3")} to take one out or put it away.",
-            done = () => _inv == null || _inv.EquippedSlot != _startSlot, pointAt = () => _invUI != null ? _invUI.HotbarRect : null, autoSeconds = 8f
+            text = "Bottom-left: <color=#52CCFF>OXYGEN</color>, <color=#FF5750>HEALTH</color> and <color=#FAEDA8>STAMINA</color>. " +
+                   "Oxygen lasts 5 minutes outside - come back <color=#52CCFF>inside the ship</color> to refill.",
+            pointAt = () => VitalsGauge.Root, autoSeconds = 5f
         });
         _steps.Add(new Step
         {
-            text = "Bottom-left: <color=#52CCFF>OXYGEN</color> (outer ring, time left in the middle), <color=#FF5750>HEALTH</color> and " +
-                   "<color=#FAEDA8>STAMINA</color>. Oxygen only lasts 5 minutes outside - go back <color=#52CCFF>inside your ship</color> to refill.",
-            pointAt = () => VitalsGauge.Root, autoSeconds = 9f
-        });
-        _steps.Add(new Step
-        {
-            text = "Your ship's <color=#FFB547>Power Gear</color> is missing. It's locked in the <b>Weighing Gate</b> - put the right weights on its plates to open it, " +
-                   "then fit the gear in the ship. The marker shows the way.",
-            autoSeconds = 9f
+            text = "That's the basics. The ship door is open now - head outside.",
+            autoSeconds = 5f
         });
     }
 
@@ -186,7 +208,7 @@ public class TutorialSystem : MonoBehaviour
         _lastPos = transform.position;
         if (_flashlight != null) _lastFlash = _flashlight.IsOn;
         if (_nv != null) _lastNv = _nv.IsOn;
-        _startSlot = _inv != null ? _inv.EquippedSlot : -1;
+        if (i >= _steps.Count - 1 && !_shipUnlocked) { _shipUnlocked = true; SetDoorsLocked(false); } // last card: the door opens
         if (i >= _steps.Count) { _doneThisSession = true; _shownObjective = null; return; }
         _cardFade.Show(true);
     }
@@ -267,21 +289,13 @@ public class TutorialSystem : MonoBehaviour
 
     void UpdateTutorial()
     {
-        var kb = Keyboard.current;
-        if (kb != null && !PauseMenu.IsPaused && kb[skipKey].wasPressedThisFrame)
-        {
-            StartStep(_steps.Count);
-            ShowTip($"Tutorial skipped. All the controls are in the pause menu ({UIKit.Key("Esc")} → Controls).");
-            return;
-        }
-
         var step = _steps[_index];
         _stepTime += Time.deltaTime;
         Track();
 
         _cardHead.text = $"TUTORIAL   <color=#FFFFFF66>{_index + 1} / {_steps.Count}</color>";
         _cardText.text = step.text;
-        _cardFoot.text = $"{UIKit.Key("Enter")} skip tutorial";
+        _cardFoot.text = "";
         _progress.anchorMax = new Vector2((_index + (_completedAt >= 0f ? 1f : 0f)) / _steps.Count, 1f);
 
         if (_completedAt < 0f)
@@ -293,9 +307,9 @@ public class TutorialSystem : MonoBehaviour
         else
         {
             // Flash green, then move on.
-            _cardEdge.color = Color.Lerp(UIKit.Good, UIKit.Edge, (Time.time - _completedAt) / 0.8f);
+            _cardEdge.color = Color.Lerp(UIKit.Good, UIKit.Edge, (Time.time - _completedAt) / 0.85f);
             _cardHead.text = "<color=#6BFFAD>DONE</color>";
-            if (Time.time - _completedAt > 0.8f) StartStep(_index + 1);
+            if (Time.time - _completedAt > 0.85f) StartStep(_index + 1);
         }
 
         PointArrow(step.pointAt != null ? step.pointAt() : null);
@@ -305,6 +319,13 @@ public class TutorialSystem : MonoBehaviour
     void UpdateObjective()
     {
         string text = Objective(out Vector3? target, out string targetName);
+        if (InShip(transform.position))
+        {
+            _cardFade.Show(false);
+            PointArrow(null);
+            _markerFade.Show(false);
+            return;
+        }
         // Show the card for a while each time the objective changes, then get out of the way.
         if (text != _shownObjective)
         {
@@ -314,7 +335,7 @@ public class TutorialSystem : MonoBehaviour
             _objectiveUntil = Time.time + objectiveShowSeconds;
         }
         _cardText.text = text;
-        _cardFoot.text = $"See it again any time: {UIKit.Key("Tab")} → OBJECTIVES";
+        _cardFoot.text = "";
         _progress.anchorMax = new Vector2(0f, 1f);
         _cardEdge.color = Color.Lerp(UIKit.Accent, UIKit.Edge, (Time.time - _objectiveAt) / 1.5f);
         _cardFade.Show(Time.time < _objectiveUntil);
@@ -330,26 +351,57 @@ public class TutorialSystem : MonoBehaviour
         {
             if (HaveBlaster || _lightwell == null)
                 return "Ship lights restored and you're armed. Explore and survive the night.";
-            target = _lightwell.transform.position; name = "LIGHTWELL";
+            target = GatePosition(_lightwell); name = "LIGHTWELL";
             if (_lightwell.Solved) return "The Lightwell is open - grab the <b>blaster</b> inside it.";
-            return "Ship lights restored! Next, open the <b>Lightwell</b>: bounce the light beam onto its receiver. There's a <b>blaster</b> inside.";
+            return $"Ship lights restored! Next, open the <b>Lightwell</b>{InZone(target.Value)}: bounce the light beam onto its receiver. There's a <b>blaster</b> inside.";
         }
         if (HaveGear)
         {
             if (_fixture != null) { target = _fixture.transform.position; name = "SHIP"; }
-            return $"Take the <color=#FFB547>Power Gear</color> back to the ship and fit it in the socket on the back wall {UIKit.Key("RMB")}.";
+            return $"Take the <color=#FFB547>Power Gear</color> back to the ship and fit it in the socket on the back wall {UIKit.Key("LMB")}.";
         }
+        string where = "";
         if (_plates != null)
         {
-            target = _plates.transform.position; name = "WEIGHING GATE";
+            target = GatePosition(_plates); name = "WEIGHING GATE";
             if (_plates.Solved) return "The Weighing Gate is open - grab the <color=#FFB547>Power Gear</color> inside it.";
+            where = InZone(target.Value);
         }
-        return "Find the ship's <color=#FFB547>Power Gear</color>: it's locked in the <b>Weighing Gate</b>. Put the right weight on each pressure plate to open it.";
+        return $"Find the ship's <color=#FFB547>Power Gear</color>: it's locked in the <b>Weighing Gate</b>{where}. Put the right weight on each pressure plate to open it.";
+    }
+
+    static Vector3 GatePosition(Component puzzle)
+    {
+        var gate = puzzle.GetComponentInChildren<PuzzleGate>(true);
+        return gate != null ? gate.transform.position : puzzle.transform.position;
+    }
+
+    string InZone(Vector3 p)
+    {
+        if (_map == null) _map = GetComponent<ExplorationMap>();
+        int zone = _map != null ? _map.ZoneAt(p) : ExplorationMap.Outside;
+        return zone >= 1 && zone <= 15 ? $" in <b>Zone {zone}</b>" : "";
+    }
+
+    bool InShip(Vector3 world)
+    {
+        if (_ship == null) return false;
+        Vector3 p = _ship.transform.InverseTransformPoint(world);
+        return InBox(p, _ship.innerMin, _ship.innerMax) || (_ship.addEntryCorridor && InBox(p, _ship.corridorMin, _ship.corridorMax));
+    }
+
+    static bool InBox(Vector3 p, Vector3 min, Vector3 max)
+    {
+        const float pad = 0.05f;
+        return p.x >= min.x - pad && p.x <= max.x + pad && p.y >= min.y - pad && p.y <= max.y + pad && p.z >= min.z - pad && p.z <= max.z + pad;
     }
 
     // ------------------------------------------------------------------ tips
     void UpdateTips()
     {
+        // No tips while the tutorial runs: the ones that come up wait until it's finished.
+        if (InTutorial) { _tipFade.Show(false); return; }
+
         if (_inv != null)
         {
             var eq = _inv.Equipped;
@@ -358,28 +410,28 @@ public class TutorialSystem : MonoBehaviour
             if (eq != null && eq.id == "blaster")
                 TipOnce("blaster", $"<b>BLASTER</b>  {UIKit.Key("LMB")} fire. Every hit stuns a creature for a moment.");
             if (_inv.Canisters > 0)
-                TipOnce("canister", $"Oxygen canisters don't need a hotbar slot. Press {UIKit.Key("Q")} when you need one (you can carry {_inv.maxCanisters}).");
+                TipOnce("canister", $"Oxygen canisters don't need a hotbar slot. Press {KeyBindings.Hint(Bind.Canister)} when you need one (you can carry {_inv.maxCanisters}).");
             if (_inv.Has("ship_gear"))
-                TipOnce("gear", $"You have the <color=#FFB547>Power Gear</color>! Follow the marker back to the ship and press {UIKit.Key("RMB")} on the socket on the back wall.");
+                TipOnce("gear", $"You have the <color=#FFB547>Power Gear</color>! Follow the marker back to the ship and press {UIKit.Key("LMB")} on the socket on the back wall.");
         }
         if (_interactor != null && _interactor.HeldBody != null)
-            TipOnce("holding", $"{UIKit.Key("LMB")} throw it   {UIKit.Key("RMB")} drop it   {UIKit.Key("R")} turn it 45°");
+            TipOnce("holding", $"{UIKit.Key("RMB")} throw it   {UIKit.Key("LMB")} drop it   {KeyBindings.Hint(Bind.Turn)} turn it 45°");
         if (_oxygen != null && _oxygen.Normalized < 0.4f && !_oxygen.IsRefilling && _oxygen.BoostRemaining <= 0f)
-            TipOnce("oxygen", $"Oxygen below 40%. Go back <color=#52CCFF>inside your ship</color> to refill, or press {UIKit.Key("Q")} to use a canister.");
+            TipOnce("oxygen", $"Oxygen below 40%. Go back <color=#52CCFF>inside your ship</color> to refill, or press {KeyBindings.Hint(Bind.Canister)} to use a canister.");
         if (_stamina != null && _stamina.IsExhausted)
             TipOnce("breath", "Out of breath - stamina comes back once you stop sprinting.");
         if (_nv != null && _nv.IsFlat)
             TipOnce("nvflat", _nv.rechargeWhenOff
-                ? $"Night vision is flat - it recharges while it's off. Each spare battery on the left wall of the ship's entrance is another full charge ({UIKit.Key("RMB")} to take one)."
-                : $"Night vision is flat, and batteries don't charge back up. Each spare battery on the left wall of the ship's entrance is another full charge ({UIKit.Key("RMB")} to take one).");
+                ? $"Night vision is flat - it recharges while it's off. Each spare battery on the left wall of the ship's entrance is another full charge ({UIKit.Key("LMB")} to take one)."
+                : $"Night vision is flat, and batteries don't charge back up. Each spare battery on the left wall of the ship's entrance is another full charge ({UIKit.Key("LMB")} to take one).");
         if (_night != null && _night.Progress > 0.55f)
-            TipOnce("dark", $"The night is getting darker. Night vision {UIKit.Key("N")} lets you see further without your light.");
+            TipOnce("dark", $"The night is getting darker. Night vision {KeyBindings.Hint(Bind.NightVision)} lets you see further without your light.");
 
         if (_territories != null)
             foreach (var t in _territories)
                 if (t != null && t.Contains(transform.position))
                 {
-                    TipOnce("territory", $"<color=#FF7A5C>DANGER ZONE</color>  Creatures live here and hunt by your flashlight: {UIKit.Key("F")} off to hide, {UIKit.Key("N")} to see in the dark.");
+                    TipOnce("territory", $"<color=#FF7A5C>DANGER ZONE</color>  Creatures live here and hunt by your flashlight: {KeyBindings.Hint(Bind.Flashlight)} off to hide, {KeyBindings.Hint(Bind.NightVision)} to see in the dark.");
                     break;
                 }
 

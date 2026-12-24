@@ -5,7 +5,6 @@ public class MirrorRotateInput : MonoBehaviour
 {
     public Camera aimCamera;
     public float reach = 1.5f;
-    public Key rotateKey = Key.R;
 
     Collider[] _own;
     ObjectInteractor _interactor;
@@ -20,9 +19,8 @@ public class MirrorRotateInput : MonoBehaviour
 
     void Update()
     {
-        var kb = Keyboard.current;
-        if (kb == null || aimCamera == null || PauseMenu.IsPaused) return;
-        if (!kb[rotateKey].wasPressedThisFrame) return;
+        if (aimCamera == null || PauseMenu.IsPaused) return;
+        if (!KeyBindings.Pressed(Bind.Turn)) return;
         const int dir = 1;
 
         // Holding something: turn it in your hands.

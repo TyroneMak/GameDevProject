@@ -38,6 +38,22 @@ public class SlidingDoor : MonoBehaviour
 
     public bool IsOpen => _open;
 
+    // A locked door stays shut (lamps on the closed colour) and opens as soon as it is unlocked
+    // if the player is still standing at it.
+    public bool Locked
+    {
+        get => _locked;
+        set
+        {
+            _locked = value;
+            if (_locked) { _closeAt = -1f; SetOpen(false); }
+            else if (_inside.Count > 0) SetOpen(true);
+        }
+    }
+    bool _locked;
+
+    public bool PlayerWaiting => _locked && _inside.Count > 0;
+
     // Start (not Awake) so panels assigned right after AddComponent are picked up.
     void Start()
     {
@@ -56,7 +72,7 @@ public class SlidingDoor : MonoBehaviour
         if (!IsPlayer(other)) return;
         _inside.Add(other);
         _closeAt = -1f;
-        SetOpen(true);
+        if (!_locked) SetOpen(true);
     }
 
     // Catches a player who was already standing in the doorway (spawn, restart).
@@ -65,7 +81,7 @@ public class SlidingDoor : MonoBehaviour
         if (_open || !IsPlayer(other)) return;
         _inside.Add(other);
         _closeAt = -1f;
-        SetOpen(true);
+        if (!_locked) SetOpen(true);
     }
 
     void OnTriggerExit(Collider other)

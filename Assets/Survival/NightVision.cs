@@ -5,8 +5,6 @@ using UnityEngine.Rendering.Universal;
 
 public class NightVision : MonoBehaviour
 {
-    public Key toggleKey = Key.N;
-
     [Header("Battery")]
     [Tooltip("Batteries you start with, counting the one in the goggles. Each battery is one full (100%) charge.")]
     [Min(1)] public int startBatteries = 1;
@@ -31,6 +29,11 @@ public class NightVision : MonoBehaviour
     [Tooltip("Seconds to fade in/out.")]
     public float fadeTime = 0.25f;
 
+    [Header("Sound")]
+    [Tooltip("Plays when night vision switches on. Fades out quickly if it's switched off before the end.")]
+    public AudioClip switchOnSound;
+    [Range(0f, 1f)] public float switchOnVolume = 0.56f;
+
     public bool IsOn { get; private set; }
     public float Battery { get; private set; } = 1f;
     public int Batteries { get; private set; } = 1;
@@ -41,6 +44,8 @@ public class NightVision : MonoBehaviour
     Volume _volume;
     ColorAdjustments _color;
     Light _ir;
+    AudioSource _sfx;
+    bool _wasOn;
     // The game camera normally renders without post-processing; it is switched on only while night vision is.
     UniversalAdditionalCameraData _camData;
     bool _camPost, _postForced;
@@ -102,6 +107,12 @@ public class NightVision : MonoBehaviour
         _ir.intensity = 0f;
         _ir.enabled = false;
 
+        var sfxGo = new GameObject("Night Vision Audio");
+        sfxGo.transform.SetParent(transform, false);
+        _sfx = sfxGo.AddComponent<AudioSource>();
+        _sfx.playOnAwake = false;
+        _sfx.spatialBlend = 0f;
+
         _hudValue = VitalsGauge.Row(3, "NIGHT VISION", UIKit.NightVision, out _hudLabel);
     }
 
@@ -137,8 +148,7 @@ public class NightVision : MonoBehaviour
 
     void Update()
     {
-        var kb = Keyboard.current;
-        if (kb != null && !Blocked && kb[toggleKey].wasPressedThisFrame) Toggle();
+        if (!Blocked && KeyBindings.Pressed(Bind.NightVision)) Toggle();
 
         float dt = Time.deltaTime;
         if (IsOn)
@@ -162,6 +172,19 @@ public class NightVision : MonoBehaviour
         }
         if ((_health != null && _health.IsDead) || (_oxygen != null && _oxygen.IsDepleted)) IsOn = false;
 
+        if (IsOn && !_wasOn && switchOnSound != null)
+        {
+            _sfx.clip = switchOnSound;
+            _sfx.volume = switchOnVolume;
+            _sfx.Play();
+        }
+        _wasOn = IsOn;
+        if (!IsOn && _sfx.isPlaying)
+        {
+            _sfx.volume = Mathf.MoveTowards(_sfx.volume, 0f, dt * switchOnVolume / 0.12f);
+            if (_sfx.volume <= 0f) _sfx.Stop();
+        }
+
         Level = Mathf.MoveTowards(Level, IsOn ? 1f : 0f, dt / Mathf.Max(0.01f, fadeTime));
         _volume.weight = Level;
         // By day there's light enough already: brighten far less, or everything turns white.
@@ -172,7 +195,7 @@ public class NightVision : MonoBehaviour
         UsePostProcessing(Level > 0.001f);
 
         int pct = Mathf.RoundToInt(Battery * 100f);
-        _hudValue.text = IsOn ? $"ON  {pct}" : IsRecharging ? $"CHARGING {pct}" : IsFlat ? "EMPTY" : pct.ToString();
+        _hudValue.text = IsOn ? pct.ToString() : IsRecharging ? $"CHARGING {pct}" : IsFlat ? "EMPTY" : pct.ToString();
         _hudValue.color = IsOn ? UIKit.NightVision : IsFlat ? UIKit.Danger : UIKit.InkDim;
         _hudLabel.color = IsOn ? UIKit.NightVision : UIKit.InkDim;
     }

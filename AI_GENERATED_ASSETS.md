@@ -20,6 +20,7 @@ Each model has its texture and .mtl file next to it, all labelled AIGenerated.
 - Low-res metal box → MetalBox/Meshy_AI_low_res_metal_box_3d_1019015116_image-to-3d-texture.obj → used in SampleScene: no
 - Spaceship base and roof (split into parts) → spaceship two parts/Meshy_AI_Spaceship_Base_and_Roof_20261016_part-segmentation_split.obj → used in SampleScene: no
 - Symmetrical landed spaceship → spaceship/Meshy_AI_Symmetrical_Landed_Sp_1014194202_image-to-3d-texture (1).glb → used in SampleScene: no (Unity can't import .glb without a glTF package)
+- Volumetric crystal tree (remeshed) → Meshy_AI_RemeshedVolumetricCrystalTree_20261224_texture_remesh_tri_obj/Meshy_AI_RemeshedVolumetricCrystalTree_20261224_texture_remesh_tri.obj → used in MainScene: yes, the 17 crystal trees
 
 ## Meshy downloads still zipped (not imported)
 
@@ -40,6 +41,12 @@ Performance/Optimised Meshes/SpaceShip_2 (optimised).asset and Crystal (optimise
 SpaceshipInterior/Generated/SpaceShip_2 (door cut).asset → the optimised ship mesh with the triangles in the
   doorway removed, so the sliding door can be seen and walked through. Used by SpaceShip_2/default. Labelled
   AIGenerated.
+Environment/RockBase/Materials/BigRock_SandBase.mat, Mountain_LowTex_SandBase.mat, Crystal_SandBase.mat and
+  CrystalTree_SandBase.mat → copies of the Meshy rock, crystal and crystal tree materials with grey sand blended over
+  the bottom, so the rocks run into the ground without a hard line. On the crystal trees the sand goes up to the
+  middle of the trunk. They use the shader Environment/RockBase/Shaders/RockSandBase.shader and the sand
+  texture Environment/RockBase/Textures/GreySand.png, both made with Tools > Environment > Add Sand To Rock Bases.
+  Used by the BigRock and Mountain_LowTex rocks, the 9 crystals and the 17 crystal trees. Labelled AIGenerated.
  ground/alienground.prefab and ground/BigAlienGround .prefab → first built from the Meshy ground slab, but the
   prefab they pointed to has been deleted, so they now show "Missing Prefab" and contain no mesh. Not labelled.
 
@@ -47,6 +54,18 @@ SpaceshipInterior/Generated/SpaceShip_2 (door cut).asset → the optimised ship 
 
  PlayerFlashlight/Audio/FlashlightClick.wav → a trimmed copy of the click sound supplied by the developer
   (clicking_sound_flash_#2-1797865113500.mp3, in the project folder outside Assets/). Where the original came from: eleven labs
+- Environment/Footprints/Audio/SoilWalk_01.wav to SoilWalk_06.wav and SoilRun_01.wav to SoilRun_07.wav → single
+  footsteps cut from the walking sound supplied by the developer (walking_on_soil_sand_#3-1798022317091.mp3, in the
+  project folder outside Assets/). Each one starts where its step starts and ends with a short fade-out. The walking
+  steps come from the first 4 seconds of the recording and the running steps from the middle. They play when the
+  player walks or runs on the ground. Labelled AIGenerated. Where the original came from: eleven labs
+- Environment/ShipSounds/Audio/MetalWeldingMachine.mp3 → an unchanged copy of the machine and metal welding sound
+  supplied by the developer (MACHInd-Metal_welding_machin-Elevenlabs.mp3, in the project folder outside Assets/). It
+  plays once, quietly, the first time the player walks out of the ship. Labelled AIGenerated. Where the original came
+  from: eleven labs
+- Survival/Audio/NightVisionOn.wav → an unchanged copy of the night vision sound supplied by the developer
+  (sound-effect-night-vision-2_130bpm_C#.wav, in the project folder outside Assets/). It plays when the player
+  switches night vision on. Labelled AIGenerated. Where the original came from: eleven labs
 
 ## Not AI-generated
 
